@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pit Lane Walk demo</title>
+<meta name="claude:search" content="Mobile prototype of a gamified fan walking route to a race circuit, with six sponsor checkpoints on an illustrated map, each opening a quick game such as a start-lights reaction test, a quiz and a tapping challenge. It also has two fan-zone arcade games, a reaction wall and a pit-stop challenge, with a shared points total and leaderboard. Red, white and asphalt racing look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f2,#121417);--card:light-dark(#fff,#1c1f24);--ink:light-dark(#121417,#f2f2f0);--mute:light-dark(#5b6069,#a3a8b0);
+--red:#d7262e;--red2:#a5161d;--asph:#24272d;--line:light-dark(#e2e2df,#2c3037);--blue:#1f5cff;--ok:#18a058;
+--sting:#f2c200;--gator:#f47b20;--dori:#e4002b;--pepsi:#1d4fa8;--kimi:#00a19b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.disp{font-family:"Titillium Web",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto}
+header{background:var(--red);color:#fff;padding:16px 16px 0;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px}
+.top h1{font-size:30px;font-weight:900;flex:1}
+.top small{display:block;font:600 13px Inter;opacity:.85}
+.pts{background:#fff;color:var(--red2);border-radius:999px;padding:6px 14px;font:900 20px "Titillium Web";white-space:nowrap}
+.pts span{font:600 12px Inter;margin-left:4px}
+nav{display:flex;gap:4px;margin-top:12px}
+nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:12px 4px;font-weight:700;border-radius:12px 12px 0 0;opacity:.8}
+nav a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:16px}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.view[hidden]{display:none}
+/* map */
+.mapbox{background:#cfd8c4;border-radius:18px;overflow:hidden;position:relative}
+:root[data-theme=dark] .mapbox{background:#1f2a22}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mapbox{background:#1f2a22}}
+#map{display:block;width:100%;height:auto}
+#map .pin{cursor:pointer}
+#map .pin:focus{outline:none}
+#map .pin:focus-visible circle.ring{stroke:var(--blue);stroke-width:5}
+.prog{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
+.bar{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .5s}
+.prog b{font:900 18px "Titillium Web"}
+ol.st{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.st li button{width:100%;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:12px;border-radius:14px;font-weight:400}
+.num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:900 20px "Titillium Web";color:#fff}
+.st h3{font-size:19px}
+.st p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.chip{display:inline-block;font:700 12px Inter;padding:2px 8px;border-radius:999px;color:#fff;margin-top:4px}
+.chip.sting{color:#2a2200}
+.done{font:900 16px "Titillium Web";color:var(--ok);text-align:right}
+.go{font:700 14px Inter;color:var(--red)}
+/* village */
+.games{display:grid;gap:14px}
+.game{background:var(--asph);color:#fff;border-radius:18px;padding:18px;display:grid;gap:10px}
+.game h2{font-size:28px}
+.game p{margin:0;color:#c9ccd2}
+.game .art{height:120px;border-radius:12px;background:#30343b;display:grid;place-items:center}
+.btn{background:var(--red);color:#fff}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.wide{width:100%}
+/* board */
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute)}
+td:last-child,th:last-child{text-align:right;font-weight:700}
+tr.me td{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px;padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* overlay */
+#ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;display:flex;flex-direction:column}
+#ov[hidden]{display:none}
+.ovh{display:flex;align-items:center;gap:10px;padding:12px 16px;color:#fff}
+.ovh h2{flex:1;font-size:24px}
+.ovh button{background:rgba(0,0,0,.25);color:#fff;padding:8px 14px}
+.brand{font:600 13px Inter;opacity:.9}
+.stage{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;margin:0 auto}
+.big{font:900 56px "Titillium Web";text-align:center;line-height:1}
+.center{text-align:center}
+.lights{display:flex;gap:8px;justify-content:center;background:#111;padding:14px;border-radius:14px}
+.lights i{width:44px;height:44px;border-radius:50%;background:#333;transition:background .05s}
+.lights i.on{background:#ff2a2a;box-shadow:0 0 18px #ff2a2a}
+.tapzone{flex:1;min-height:260px;border-radius:18px;display:grid;place-items:center;font:900 28px "Titillium Web";color:#fff;user-select:none;touch-action:manipulation;text-align:center;padding:16px}
+.opts{display:grid;gap:10px}
+.opts button{background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:left;font-weight:600}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opts button.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--card))}
+.q{font:700 22px "Titillium Web"}
+.res{background:var(--card);border-radius:18px;padding:20px;text-align:center;border:1px solid var(--line)}
+.res .big{color:var(--red)}
+.slot{border:2px dashed var(--line);border-radius:12px;padding:10px;font-size:13px;color:var(--mute);text-align:center}
+/* turn 8 */
+.t8{position:relative;height:70px;background:#2b2f36;border-radius:14px;overflow:hidden}
+.t8 .apex{position:absolute;top:0;bottom:0;background:rgba(24,160,88,.55);border-left:2px solid #6be39e;border-right:2px solid #6be39e}
+.t8 .car{position:absolute;top:15px;width:14px;height:40px;background:#fff;border-radius:5px;margin-left:-7px}
+.apx{display:flex;gap:8px;justify-content:center}
+.apx i{width:22px;height:22px;border-radius:50%;background:var(--line)}
+.apx i.hit{background:var(--ok)}.apx i.miss{background:var(--red)}
+/* wall */
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#111;padding:12px;border-radius:18px}
+.wall button{aspect-ratio:1;border-radius:50%;background:#2a2d33;border:4px solid #3a3e46;padding:0;min-height:0;transition:background .06s}
+.wall button.lit{background:var(--blue);border-color:#9db7ff;box-shadow:0 0 22px var(--blue)}
+.wall button.lit.gold{background:var(--sting);border-color:#fff1a8;box-shadow:0 0 22px var(--sting)}
+.hud{display:flex;justify-content:space-between;font:900 22px "Titillium Web"}
+/* pit */
+.pit{position:relative;aspect-ratio:3/4;max-height:58vh;margin:0 auto;width:100%;max-width:360px;background:#2b2f36;border-radius:18px}
+.pit svg{position:absolute;inset:0;width:100%;height:100%}
+.wh{position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:#111;border:6px solid #555;color:#fff;font:900 18px "Titillium Web";display:grid;place-items:center;padding:0;min-height:0}
+.wh.d1{border-color:var(--sting)}.wh.d2{border-color:var(--gator)}.wh.d3{border-color:var(--ok)}
+.wh[disabled]{opacity:.5}.wh.d3[disabled]{opacity:1}
+#rel{width:100%;font:900 24px "Titillium Web";min-height:64px}
+#rel[disabled]{background:#555;color:#bbb}
+input[type=text]{font:16px Inter;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+footer{padding:16px 16px 40px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Pit Lane Walk<small>Turkish GP 2027 fan demo</small></h1>
+    <div class="pts" aria-live="polite"><b id="tot">0</b><span>pts</span></div>
+  </div>
+  <nav>
+    <a href="#route" id="n-route">Walk</a>
+    <a href="#village" id="n-village">Fan Village</a>
+    <a href="#board" id="n-board">Leaderboard</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section class="view" id="v-route">
+    <div class="mapbox"><svg id="map" viewBox="0 0 360 560" role="img" aria-label="Illustrated walking route from the mall car park to the circuit gate with six checkpoints"></svg></div>
+    <div class="prog"><div class="bar"><i id="pbar"></i></div><b id="ptxt">0/6</b></div>
+    <p class="note">Illustrative route, about 1.5 km and 18 to 22 minutes on foot. The real path and station spots follow the organiser's site plan. In the live version each station is a physical marker with a QR or NFC tag; in this demo, tap a station to play.</p>
+    <ol class="st" id="stlist"></ol>
+  </section>
+
+  <section class="view" id="v-village" hidden>
+    <h2 style="font-size:32px;margin:4px 0 6px">Fan Village games</h2>
+    <p class="note" style="margin-top:0">Built for a big touchscreen at Terminal İstanbul, and playable on a phone too. Scores land on the same leaderboard as the walk.</p>
+    <div class="games">
+      <div class="game">
+        <div class="art" aria-hidden="true"><svg width="190" height="100" viewBox="0 0 190 100"><g fill="#3a3e46"><circle cx="25" cy="25" r="16"/><circle cx="70" cy="25" r="16"/><circle cx="160" cy="25" r="16"/><circle cx="25" cy="75" r="16"/><circle cx="115" cy="75" r="16"/><circle cx="160" cy="75" r="16"/></g><circle cx="115" cy="25" r="16" fill="#1f5cff"/><circle cx="70" cy="75" r="16" fill="#f2c200"/></svg></div>
+        <h2>Reaction Wall</h2>
+        <p>Hit the lit buttons for 30 seconds. Gold lights are worth 3. Hitting a dark one costs a point.</p>
+        <button class="btn" id="g-wall">Play Reaction Wall</button>
+      </div>
+      <div class="game">
+        <div class="art" aria-hidden="true"><svg width="190" height="100" viewBox="0 0 190 100"><rect x="70" y="8" width="50" height="84" rx="16" fill="#d7262e"/><g fill="#111" stroke="#f47b20" stroke-width="4"><circle cx="58" cy="26" r="13"/><circle cx="132" cy="26" r="13"/><circle cx="58" cy="74" r="13"/><circle cx="132" cy="74" r="13"/></g></svg></div>
+        <h2>Pit Stop Challenge</h2>
+        <p>Change four tyres and release the car. Three taps per wheel: gun off, swap, gun on. Pro crews do it in about two seconds.</p>
+        <button class="btn" id="g-pit">Play Pit Stop</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-board" hidden>
+    <h2 style="font-size:32px;margin:4px 0 10px">Leaderboard</h2>
+    <div class="seg" id="seg">
+      <button data-b="total" aria-pressed="true">Overall</button>
+      <button data-b="wall" aria-pressed="false">Reaction Wall</button>
+      <button data-b="pit" aria-pressed="false">Pit Stop</button>
+    </div>
+    <table><thead><tr><th>#</th><th>Fan</th><th id="bh">Points</th></tr></thead><tbody id="bt"></tbody></table>
+    <p class="note">Other names are sample entries. Scores are kept on this device only; the live version uses a shared leaderboard on the Fan Village screens.</p>
+    <div style="display:grid;gap:8px;margin-top:14px">
+      <label for="nick" style="font-weight:700">Your name on the board</label>
+      <input type="text" id="nick" maxlength="16" placeholder="e.g. Elif K.">
+      <button class="btn alt" id="reset">Reset my demo progress</button>
+    </div>
+  </section>
+</main>
+<footer class="wrap">Concept prototype for client discussion. Brand placements are placeholders pending brand and rights approval; Pepsi use alongside the Mercedes partnership needs confirmation. No real logos are used.</footer>
+
+<div id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovt">
+  <div class="ovh" id="ovh"><div style="flex:1"><h2 id="ovt"></h2><div class="brand" id="ovb"></div></div><button id="ovx">Close</button></div>
+  <div class="stage" id="stage"></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='pitlanewalk.v1';
+let S={nick:'',st:{},wall:0,pit:0,pitTime:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const STATIONS=[
+ {id:'lights',name:'Lights Out',d:0,brand:'Sting',cls:'sting',col:'var(--sting)',txt:'Five red lights. Tap the moment they go out.',moment:'Sting energy moment: reaction time powered by Sting'},
+ {id:'quiz',name:'Pit Wall Quiz',d:280,brand:'Gatorade',cls:'gator',col:'var(--gator)',txt:'Three quick questions about Istanbul Park.',moment:'Gatorade hydration point: free sip at the totem'},
+ {id:'crunch',name:'Crunch Time',d:560,brand:'Doritos',cls:'dori',col:'var(--dori)',txt:'Tap as fast as you can for 5 seconds.',moment:'Doritos crunch stop: livery photo wall beside the marker'},
+ {id:'turn8',name:'Turn 8',d:850,brand:'Pepsi (TBC)',cls:'pepsi',col:'var(--pepsi)',txt:'Hit all four apexes of the famous corner.',moment:'Pepsi refresh point, subject to rights confirmation'},
+ {id:'kimi',name:'Kimi Asks',d:1150,brand:'Kimi chatbot',cls:'kimi',col:'var(--kimi)',txt:'A question from the Kimi Antonelli chatbot.',moment:'Links to the Meet Kimi chatbot experience'},
+ {id:'finish',name:'Finish Line',d:1480,brand:'All brands',cls:'',col:'var(--red)',txt:'See your walk score and claim your sample at the gate.',moment:'Sampling point at the circuit gate'}];
+const chip=s=>s.cls?`<span class="chip ${s.cls}" style="background:${s.col}">${esc(s.brand)}</span>`:`<span class="chip" style="background:var(--red)">${esc(s.brand)}</span>`;
+
+const routePts=()=>Object.values(S.st).reduce((a,b)=>a+b,0);
+const total=()=>routePts()+S.wall+S.pit;
+
+/* ---------- map ---------- */
+const PATH='M180 522 C 180 480, 150 470, 160 430 S 90 370, 110 330 S 250 300, 240 250 S 120 200, 150 160 S 270 130, 280 80';
+function drawMap(){
+  const svg=$('map');
+  svg.innerHTML=`
+  <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="rgba(0,0,0,.06)"/></pattern></defs>
+  <rect width="360" height="560" fill="url(#hatch)"/>
+  <path d="M0 300 C 80 290, 120 330, 200 320 S 330 280, 360 300" stroke="rgba(255,255,255,.55)" stroke-width="18" fill="none"/>
+  <text x="300" y="290" font-size="11" fill="rgba(0,0,0,.45)" font-family="Inter">road</text>
+  <g opacity=".35" fill="#2f6b3a"><circle cx="40" cy="380" r="16"/><circle cx="62" cy="395" r="12"/><circle cx="300" cy="420" r="18"/><circle cx="320" cy="400" r="12"/><circle cx="50" cy="200" r="14"/><circle cx="310" cy="210" r="15"/><circle cx="200" cy="110" r="10"/></g>
+  <rect x="10" y="500" width="130" height="52" rx="10" fill="#24272d"/>
+  <g stroke="#fff" stroke-width="2" opacity=".5">${[0,1,2,3,4,5].map(i=>`<line x1="${22+i*20}" y1="506" x2="${22+i*20}" y2="528"/>`).join('')}</g>
+  <text x="20" y="545" font-size="12" fill="#fff" font-family="Inter" font-weight="700">Mall car park</text>
+  <rect x="190" y="14" width="160" height="56" rx="10" fill="#24272d"/>
+  <rect x="190" y="14" width="160" height="10" fill="url(#chk)"/>
+  <pattern id="chk" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"/><rect x="5" y="5" width="5" height="5" fill="#fff"/></pattern>
+  <text x="202" y="44" font-size="13" fill="#fff" font-family="Titillium Web" font-weight="700">ISTANBUL PARK</text>
+  <text x="202" y="60" font-size="11" fill="#fff" font-family="Inter" opacity=".8">circuit gate</text>
+  <path id="rp" d="${PATH}" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <path d="${PATH}" stroke="var(--red)" stroke-width="4" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/>
+  <path id="rdone" d="${PATH}" stroke="var(--red)" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <g id="pins"></g><g id="walker"></g>`;
+  const p=$('rp'),L=p.getTotalLength(),dn=$('rdone');
+  // fraction walked = furthest completed station
+  let far=-1;STATIONS.forEach((s,i)=>{if(S.st[s.id]!=null)far=Math.max(far,i)});
+  const fr=far<0?0:STATIONS[far].d/1500;
+  dn.style.strokeDasharray=`${L} ${L}`;dn.style.strokeDashoffset=L*(1-fr);
+  const next=STATIONS.findIndex(s=>S.st[s.id]==null);
+  $('pins').innerHTML=STATIONS.map((s,i)=>{
+    const pt=p.getPointAtLength(L*(s.d/1500)),done=S.st[s.id]!=null,isNext=i===next;
+    const lx=pt.x>200?pt.x-18:pt.x+18,anchor=pt.x>200?'end':'start';
+    return `<g class="pin" tabindex="0" role="button" data-i="${i}" aria-label="Station ${i+1}, ${esc(s.name)}${done?', done':''}">
+      ${isNext?`<circle cx="${pt.x}" cy="${pt.y}" r="22" fill="none" stroke="${s.col}" stroke-width="3" opacity=".6"><animate attributeName="r" values="16;26;16" dur="1.6s" repeatCount="indefinite"/></circle>`:''}
+      <circle class="ring" cx="${pt.x}" cy="${pt.y}" r="16" fill="${done?'#18a058':s.col}" stroke="#fff" stroke-width="3"/>
+      <text x="${pt.x}" y="${pt.y+6}" text-anchor="middle" font-size="16" font-weight="900" font-family="Titillium Web" fill="${s.cls==='sting'&&!done?'#2a2200':'#fff'}">${done?'✓':i+1}</text>
+      <text x="${lx}" y="${pt.y+4}" text-anchor="${anchor}" font-size="12" font-weight="700" font-family="Inter" fill="#111" stroke="rgba(255,255,255,.85)" stroke-width="3" paint-order="stroke">${esc(s.name)} · ${s.d} m</text></g>`}).join('');
+  const wp=p.getPointAtLength(L*fr);
+  $('walker').innerHTML=`<g transform="translate(${wp.x-10},${wp.y-34})"><path d="M10 0 C4 0 0 4 0 10 C0 17 10 24 10 24 S20 17 20 10 C20 4 16 0 10 0Z" fill="#121417"/><circle cx="10" cy="10" r="4" fill="#fff"/></g>`;
+  $('pins').querySelectorAll('.pin').forEach(g=>{
+    g.addEventListener('click',()=>openStation(+g.dataset.i));
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openStation(+g.dataset.i)}});
+  });
+}
+function drawList(){
+  $('stlist').innerHTML=STATIONS.map((s,i)=>{const d=S.st[s.id];return `<li><button data-i="${i}">
+    <span class="num" style="background:${d!=null?'var(--ok)':s.col};${s.cls==='sting'&&d==null?'color:#2a2200':''}">${d!=null?'✓':i+1}</span>
+    <span><h3>${esc(s.name)}</h3><p>${esc(s.txt)}</p>${chip(s)}</span>
+    ${d!=null?`<span class="done">+${d}</span>`:`<span class="go">${s.d} m</span>`}</button></li>`}).join('');
+  $('stlist').querySelectorAll('button').forEach(b=>b.onclick=()=>openStation(+b.dataset.i));
+  const n=Object.keys(S.st).length;$('pbar').style.width=(n/6*100)+'%';$('ptxt').textContent=n+'/6';
+}
+function refresh(){$('tot').textContent=total();drawMap();drawList();drawBoard()}
+
+/* ---------- overlay ---------- */
+let cleanup=null;
+function openOv(title,brand,col,html){
+  $('ovt').textContent=title;$('ovb').textContent=brand;$('ovh').style.background=col;
+  $('ovh').style.color=col==='var(--sting)'?'#2a2200':'#fff';
+  $('stage').innerHTML=html;$('ov').hidden=false;document.body.style.overflow='hidden';$('ovx').focus();
+}
+function closeOv(){if(cleanup){cleanup();cleanup=null}$('ov').hidden=true;document.body.style.overflow='';refresh()}
+$('ovx').onclick=closeOv;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeOv()});
+
+function result(pts,line,extra,onAgain){
+  $('stage').insertAdjacentHTML('beforeend',`<div class="res"><div class="big">+${pts}</div><p style="margin:6px 0 0">${line}</p>${extra||''}</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn alt" id="again">Play again</button><button class="btn" id="done">Continue</button></div>`);
+  $('again').onclick=onAgain;$('done').onclick=closeOv;$('done').focus();
+}
+
+function openStation(i){
+  const s=STATIONS[i];
+  openOv(`${i+1}. ${s.name}`,s.moment,s.col,'');
+  ({lights:gLights,quiz:gQuiz,crunch:gCrunch,turn8:gTurn8,kimi:gKimi,finish:gFinish})[s.id](s);
+}
+const award=(s,p)=>{S.st[s.id]=Math.max(S.st[s.id]||0,p);save();$('tot').textContent=total()};
+
+/* 1. Lights out */
+function gLights(s){
+  const st=$('stage');
+  st.innerHTML=`<p class="center">Tap the panel when all five lights go out. Tapping early is a jump start.</p>
+   <div class="lights">${'<i></i>'.repeat(5)}</div><div class="tapzone" id="tz" style="background:var(--asph)">Tap to start</div><div class="slot">Brand moment: Sting can sampling and "energy boost" branding on the start gantry</div>`;
+  const L=[...st.querySelectorAll('.lights i')],tz=$('tz');let phase='idle',t0=0,timers=[];
+  const clear=()=>{timers.forEach(clearTimeout);timers=[]};cleanup=clear;
+  tz.onpointerdown=()=>{
+    if(phase==='idle'){phase='arming';tz.textContent='Wait for it…';L.forEach(l=>l.classList.remove('on'));
+      L.forEach((l,k)=>timers.push(setTimeout(()=>l.classList.add('on'),(k+1)*800)));
+      timers.push(setTimeout(()=>{L.forEach(l=>l.classList.remove('on'));phase='go';t0=performance.now();tz.textContent='GO!'},5*800+400+Math.random()*2200));}
+    else if(phase==='arming'){clear();phase='over';tz.textContent='Jump start!';tz.style.background='var(--red)';
+      result(20,'Jump start. You still get 20 points for turning up.','',()=>gLights(s));award(s,20)}
+    else if(phase==='go'){phase='over';const ms=Math.round(performance.now()-t0);const p=Math.max(50,Math.min(400,Math.round(600-ms)));
+      tz.textContent=ms+' ms';tz.style.background='var(--ok)';award(s,p);
+      result(p,`Reaction time <b>${ms} ms</b>. F1 drivers are typically around 200 ms.`,'',()=>gLights(s))}
+  };
+}
+/* 2. Quiz */
+const QS=[
+ {q:'How many apexes does Istanbul Park\'s famous Turn 8 have?',a:['Two','Three','Four','Five'],c:2},
+ {q:'Which way does Istanbul Park run?',a:['Clockwise','Anticlockwise'],c:1},
+ {q:'In which year did Istanbul Park host its first Turkish Grand Prix?',a:['2005','2009','2011','2020'],c:0},
+ {q:'Roughly how long is one lap of Istanbul Park?',a:['4.3 km','5.3 km','6.0 km','7.0 km'],c:1},
+ {q:'Who designed Istanbul Park?',a:['Hermann Tilke','Adrian Newey','Ross Brawn','Gordon Murray'],c:0}];
+function gQuiz(s){
+  const pick=[...QS].sort(()=>Math.random()-.5).slice(0,3);let k=0,pts=0,t0,right=0;
+  const st=$('stage');
+  const show=()=>{
+    if(k===3){award(s,pts);st.innerHTML=`<div class="slot">Gatorade fact card: hydration tip shown here (approved copy from the brand team)</div>`;
+      return result(pts,`${right} of 3 correct${right?', with a speed bonus':''}.`,'',()=>gQuiz(s))}
+    const Q=pick[k];t0=performance.now();
+    st.innerHTML=`<p class="note" style="margin:0">Question ${k+1} of 3 · faster answers earn more</p><p class="q">${esc(Q.q)}</p>
+     <div class="opts">${Q.a.map((a,j)=>`<button data-j="${j}">${esc(a)}</button>`).join('')}</div>`;
+    st.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+      const j=+b.dataset.j,ok=j===Q.c,sec=(performance.now()-t0)/1000;
+      st.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(+x.dataset.j===Q.c)x.classList.add('right')});
+      if(!ok)b.classList.add('wrong');else{right++;pts+=100+Math.max(0,Math.round(50-sec*8))}
+      const tm=setTimeout(()=>{k++;show()},900);cleanup=()=>clearTimeout(tm);
+    });
+  };show();
+}
+/* 3. Crunch */
+function gCrunch(s){
+  const st=$('stage');
+  st.innerHTML=`<div class="hud"><span id="ct">5.0 s</span><span id="cn">0 taps</span></div>
+   <div class="tapzone" id="tz" style="background:var(--dori)">Tap to start<br>then keep tapping</div>
+   <div class="slot">Brand moment: Doritos livery photo wall next to the marker</div>`;
+  const tz=$('tz');let n=0,run=false,end=0,raf=0;
+  const tick=()=>{const left=Math.max(0,end-performance.now());$('ct').textContent=(left/1000).toFixed(1)+' s';
+    if(left<=0){run=false;tz.textContent='Time!';const p=Math.min(400,n*10);award(s,p);result(p,`<b>${n} taps</b> in 5 seconds (${(n/5).toFixed(1)} per second).`,'',()=>gCrunch(s));return}
+    raf=requestAnimationFrame(tick)};
+  cleanup=()=>cancelAnimationFrame(raf);
+  tz.onpointerdown=e=>{e.preventDefault();
+    if(!run&&!end){run=true;end=performance.now()+5000;raf=requestAnimationFrame(tick)}
+    if(run){n++;$('cn').textContent=n+' taps';tz.textContent=n;tz.style.transform=`scale(${.97+Math.random()*.03})`}};
+}
+/* 4. Turn 8 */
+function gTurn8(s){
+  const st=$('stage');
+  st.innerHTML=`<p class="center" style="margin:0">Turn 8 is one long left-hander with four apexes. Tap when the car is inside the green zone. Each apex comes faster.</p>
+   <div class="apx">${'<i></i>'.repeat(4)}</div>
+   <div class="t8" id="t8"><div class="apex" id="ax"></div><div class="car" id="car"></div></div>
+   <button class="btn wide" id="tap" style="min-height:96px;font:900 28px 'Titillium Web'">TAP</button>
+   <div class="slot">Brand moment: Pepsi refresh point (placement subject to rights confirmation)</div>`;
+  let k=0,pts=0,x=0,dir=1,raf=0,last=0,a0=0,w=0;const spd=[.55,.7,.85,1.0];
+  const car=$('car'),ax=$('ax'),dots=[...st.querySelectorAll('.apx i')];
+  const setApex=()=>{w=[22,18,15,12][k];a0=10+Math.random()*(80-w);ax.style.left=a0+'%';ax.style.width=w+'%'};
+  const loop=t=>{const dt=last?t-last:16;last=t;x+=dir*spd[k]*dt/10;if(x>100){x=100;dir=-1}if(x<0){x=0;dir=1}car.style.left=x+'%';raf=requestAnimationFrame(loop)};
+  cleanup=()=>cancelAnimationFrame(raf);
+  setApex();raf=requestAnimationFrame(loop);
+  $('tap').onclick=()=>{if(k>3)return;
+    const c=a0+w/2,off=Math.abs(x-c);const hit=x>=a0&&x<=a0+w;
+    if(hit){pts+=Math.round(100-off/(w/2)*40);dots[k].classList.add('hit')}else dots[k].classList.add('miss');
+    k++;if(k>3){cancelAnimationFrame(raf);$('tap').disabled=true;award(s,pts);
+      const h=dots.filter(d=>d.classList.contains('hit')).length;
+      result(pts,`${h} of 4 apexes hit. ${h===4?'A perfect Turn 8!':'Drivers spend about 8.5 seconds in this corner.'}`,'',()=>gTurn8(s))}
+    else setApex()};
+}
+/* 5. Kimi asks */
+function gKimi(s){
+  const st=$('stage');
+  st.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start"><div class="num" style="background:var(--kimi);flex:none">K</div>
+    <div class="res" style="text-align:left;padding:14px">"Hey, nice to see you walking to the track! Quick one for you: which number is on my car?"</div></div>
+    <div class="opts">${['16','44','12','63'].map(a=>`<button data-a="${a}">#${a}</button>`).join('')}</div>
+    <p class="note">Scripted for this demo. In the live version this station opens the Meet Kimi chatbot with a daily question, and the answer is checked by the bot.</p>`;
+  st.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    const ok=b.dataset.a==='12';st.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.dataset.a==='12')x.classList.add('right')});
+    if(!ok)b.classList.add('wrong');const p=ok?200:50;award(s,p);
+    result(p,ok?'"Correct! Number 12, a tribute to Ayrton Senna."':'"Not quite, it\'s number 12, for Ayrton Senna."','<p class="note">Next step: chat with Kimi for bonus points.</p>',()=>gKimi(s))});
+}
+/* 6. Finish */
+function gFinish(s){
+  const done=STATIONS.slice(0,5).filter(x=>S.st[x.id]!=null).length;
+  const st=$('stage');
+  if(done<3){st.innerHTML=`<div class="res"><p class="q">Almost there</p><p>Complete at least 3 stations on the way to unlock the finish. You have ${done}.</p></div><button class="btn" id="bk">Back to the route</button>`;$('bk').onclick=closeOv;return}
+  const bonus=done*50;award(s,bonus);
+  const code='TGP-'+(1000+(total()*7)%9000);
+  st.innerHTML=`<div class="res"><p class="note" style="margin:0">Walk score</p><div class="big">${routePts()}</div>
+   <p>${done} of 5 stations + finish bonus of ${bonus}</p>
+   <div style="background:var(--asph);color:#fff;border-radius:14px;padding:16px;margin-top:10px"><div class="note" style="color:#c9ccd2;margin:0">Show this at the gate to claim your sample</div><div class="disp" style="font-size:36px;font-weight:900;letter-spacing:2px">${code}</div></div></div>
+   <div class="slot">Reward placeholder: product sample, Fan Village bonus entry, or a prize-draw ticket</div>
+   <a class="btn wide" href="#village" id="tov" style="text-align:center;text-decoration:none;display:block;padding:12px">Keep scoring in the Fan Village</a>`;
+  $('tov').onclick=()=>closeOv();
+}
+
+/* ---------- Village: Reaction wall ---------- */
+function gWall(){
+  openOv('Reaction Wall','Fan Village · 30 seconds','var(--blue)',`
+   <div class="hud"><span id="wt">30.0</span><span id="ws">0</span></div>
+   <div class="wall" id="wall">${Array.from({length:12},(_,i)=>`<button data-k="${i}" aria-label="Button ${i+1}"></button>`).join('')}</div>
+   <button class="btn wide" id="wgo">Start</button>
+   <p class="note center">On site this runs on a physical light-up wall with a live leaderboard screen.</p>`);
+  const B=[...$('wall').children];let sc=0,end=0,raf=0,lit=new Map(),run=false;
+  const light=()=>{const free=B.filter(b=>!lit.has(b));if(!free.length)return;const b=free[Math.random()*free.length|0];
+    const gold=Math.random()<.12;b.classList.add('lit');if(gold)b.classList.add('gold');
+    const life=Math.max(450,1100-(30000-(end-performance.now()))/40);lit.set(b,{t:performance.now()+life,g:gold})};
+  const off=b=>{b.classList.remove('lit','gold');lit.delete(b)};
+  const tick=t=>{const left=end-t;$('wt').textContent=Math.max(0,left/1000).toFixed(1);
+    for(const[b,v]of lit)if(t>v.t)off(b);
+    const want=left<15000?3:2;while(lit.size<want)light();
+    if(left<=0){run=false;B.forEach(off);const best=Math.max(S.wall,sc);const isBest=sc>S.wall;S.wall=best;save();$('tot').textContent=total();
+      $('wgo').remove();return result(sc,`<b>${sc} points</b>${isBest?' · new personal best':''}`,'',gWall)}
+    raf=requestAnimationFrame(tick)};
+  cleanup=()=>cancelAnimationFrame(raf);
+  B.forEach(b=>b.onpointerdown=e=>{e.preventDefault();if(!run)return;const v=lit.get(b);if(v){sc+=v.g?3:1;off(b)}else sc=Math.max(0,sc-1);$('ws').textContent=sc});
+  $('wgo').onclick=()=>{if(run)return;run=true;sc=0;$('ws').textContent=0;end=performance.now()+30000;$('wgo').disabled=true;$('wgo').textContent='Go!';raf=requestAnimationFrame(tick)};
+}
+
+/* ---------- Village: Pit stop ---------- */
+function gPit(){
+  openOv('Pit Stop Challenge','Fan Village · beat the crew','var(--gator)',`
+   <div class="hud"><span id="pt">0.00 s</span><span id="pst">Ready</span></div>
+   <div class="pit" id="pit">
+     <svg viewBox="0 0 300 400" aria-hidden="true"><rect x="0" y="0" width="300" height="400" fill="#2b2f36"/>
+      <g stroke="#fff" stroke-width="3" stroke-dasharray="14 10" opacity=".4"><line x1="20" y1="0" x2="20" y2="400"/><line x1="280" y1="0" x2="280" y2="400"/></g>
+      <g id="carg" style="transition:transform .5s"><path d="M150 40 L170 70 L175 330 L195 345 L195 370 L105 370 L105 345 L125 330 L130 70 Z" fill="#d7262e"/>
+      <rect x="95" y="32" width="110" height="16" rx="4" fill="#a5161d"/><rect x="135" y="170" width="30" height="50" rx="12" fill="#111"/></g></svg>
+     ${[['FL',8,14],['FR',62,14],['RL',8,62],['RR',62,62]].map(([n,l,t])=>`<button class="wh" data-w="${n}" style="left:${l}%;top:${t}%" disabled>${n}</button>`).join('')}
+   </div>
+   <button class="btn" id="rel" disabled>RELEASE</button>
+   <button class="btn wide alt" id="pgo">Car incoming: start</button>
+   <p class="note center">Each wheel: tap 3 times (gun off, swap, gun on). Release only when all four show green. On site: a mock car with sensors and a team of three.</p>`);
+  const W=[...$('pit').querySelectorAll('.wh')];let st={},t0=0,raf=0,run=false;
+  const tick=t=>{$('pt').textContent=((t-t0)/1000).toFixed(2)+' s';raf=requestAnimationFrame(tick)};
+  cleanup=()=>cancelAnimationFrame(raf);
+  const ready=()=>W.every(w=>st[w.dataset.w]===3);
+  W.forEach(w=>w.onpointerdown=e=>{e.preventDefault();if(!run||w.disabled)return;const k=w.dataset.w;st[k]=(st[k]||0)+1;
+    w.className='wh d'+st[k];w.textContent=['','GUN','NEW','✓'][st[k]];if(st[k]===3)w.disabled=true;
+    if(ready()){$('rel').disabled=false;$('pst').textContent='Release!'}});
+  $('rel').onclick=()=>{if(!run||!ready())return;run=false;cancelAnimationFrame(raf);const s=(performance.now()-t0)/1000;
+    $('pt').textContent=s.toFixed(2)+' s';$('carg').style.transform='translateY(-420px)';$('rel').disabled=true;$('pst').textContent='Gone';
+    const p=Math.max(0,Math.min(1000,Math.round(1000-(s-2)*120)));const isBest=p>S.pit;if(isBest){S.pit=p;S.pitTime=s}save();$('tot').textContent=total();
+    $('pgo').remove();result(p,`Stop time <b>${s.toFixed(2)} s</b>${isBest?' · new personal best':''}. A top F1 crew needs about 2 seconds.`,'',gPit)};
+  $('pgo').onclick=()=>{if(run)return;$('pgo').disabled=true;$('carg').style.transform='translateY(420px)';$('pst').textContent='Incoming…';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{$('carg').style.transform='translateY(0)'}));
+    const tm=setTimeout(()=>{run=true;st={};W.forEach(w=>{w.disabled=false;w.className='wh';w.textContent=w.dataset.w});t0=performance.now();$('pst').textContent='GO';raf=requestAnimationFrame(tick)},700);
+    const prev=cleanup;cleanup=()=>{clearTimeout(tm);prev()}};
+}
+$('g-wall').onclick=gWall;$('g-pit').onclick=gPit;
+
+/* ---------- Leaderboard ---------- */
+const SAMPLE={total:[['Deniz A.',2480],['Mert Y.',2310],['Selin K.',2105],['Burak T.',1890],['Ece D.',1720],['Kaan S.',1560],['Zeynep O.',1310],['Arda B.',990]],
+ wall:[['Mert Y.',61],['Ece D.',57],['Deniz A.',52],['Kaan S.',47],['Selin K.',41],['Arda B.',33]],
+ pit:[['Burak T.',940],['Selin K.',905],['Zeynep O.',860],['Deniz A.',790],['Ece D.',700],['Mert Y.',640]]};
+let board='total';
+function drawBoard(){
+  const me=S.nick||'You',mine={total:total(),wall:S.wall,pit:S.pit}[board];
+  const rows=[...SAMPLE[board].map(([n,v])=>({n,v})),...(mine>0?[{n:me,v:mine,me:1}]:[])].sort((a,b)=>b.v-a.v);
+  $('bh').textContent=board==='total'?'Points':'Score';
+  $('bt').innerHTML=rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${esc(r.n)}${r.me?' (you)':''}</td><td>${r.v}</td></tr>`).join('')+
+    (mine>0?'':`<tr class="me"><td>–</td><td>${esc(me)} (you)</td><td>0</td></tr>`);
+}
+$('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{board=b.dataset.b;$('seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawBoard()});
+$('nick').value=S.nick;$('nick').oninput=e=>{S.nick=e.target.value.trim().slice(0,16);save();drawBoard()};
+$('reset').onclick=()=>{const b=$('reset');if(b.dataset.c){S={nick:S.nick,st:{},wall:0,pit:0,pitTime:0};save();refresh();b.textContent='Reset my demo progress';delete b.dataset.c}else{b.dataset.c=1;b.textContent='Tap again to confirm reset'}};
+
+/* ---------- routing ---------- */
+const VIEWS=['route','village','board'];
+function route(){let h=location.hash.slice(1);
+  const m=/^station-([1-6])$/.exec(h);
+  if(m){h='route'}
+  if(!VIEWS.includes(h))h='route';
+  VIEWS.forEach(v=>{$('v-'+v).hidden=v!==h;const a=$('n-'+v);if(v===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(!$('ov').hidden&&!m)closeOv();
+  if(m)openStation(+m[1]-1);
+  scrollTo(0,0)}
+addEventListener('hashchange',route);
+refresh();route();
+}
+</script>
+</body>
+</html>

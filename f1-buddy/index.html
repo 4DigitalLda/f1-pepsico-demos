@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06102a">
+<title>Find Your F1 Buddy · prototype</title>
+<meta name="claude:search" content="Clickable mobile prototype of a moderated race-weekend fan-match app. A fan signs in, takes a six-question quiz on team, race days, seat area and interests, then sees ranked buddy matches and small crews, chats in a filtered chat, joins a crew with a meet-up point and challenges, and can report users. Includes a moderator view and English/Turkish toggle. Dark navy and red racing style; all data is fictional.">
+<style>
+:root{color-scheme:dark;--bg:#06102a;--bg2:#0d1d4a;--card:#10224f;--card2:#162c62;--ink:#f3f6ff;--mute:#9fb0d6;--line:rgba(255,255,255,.12);
+  --blue:#1f5bff;--red:#e4002b;--teal:#00d2be;--yellow:#ffd23f;--green:#2fe07a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#020818;color:var(--ink);font:16px/1.45 "Titillium Web",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  background:radial-gradient(120% 50% at 100% 0%,rgba(31,91,255,.32),transparent 60%),radial-gradient(90% 45% at 0% 100%,rgba(228,0,43,.16),transparent 60%),var(--bg)}
+@media(min-width:481px){.app{border-inline:1px solid var(--line)}}
+.top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);background:rgba(6,16,42,.75);backdrop-filter:blur(10px);flex:none}
+.top h2{flex:1;margin:0;font-size:18px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top h2 small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.iconbtn{all:unset;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;font-size:20px;flex:none}
+.iconbtn:hover{background:rgba(255,255,255,.08)}
+.iconbtn:focus-visible,.btn:focus-visible,.opt:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.lang button{all:unset;cursor:pointer;padding:6px 10px;font-size:12px;font-weight:700;color:var(--mute)}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.proto{position:absolute;top:calc(58px + env(safe-area-inset-top));right:10px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);opacity:.7;pointer-events:none}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;scroll-behavior:smooth}
+.nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:rgba(6,16,42,.9);padding-bottom:env(safe-area-inset-bottom)}
+.tab{all:unset;cursor:pointer;text-align:center;padding:8px 0 9px;font-size:11px;color:var(--mute);position:relative}
+.tab b{display:block;font-size:20px;line-height:1.2;font-weight:400}
+.tab[aria-current=page]{color:var(--ink)}
+.tab[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
+.tab .badge{position:absolute;top:5px;left:calc(50% + 8px);background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:0 5px;line-height:16px}
+h1{font-size:34px;line-height:1.02;margin:0 0 10px;letter-spacing:-.5px}
+h3{margin:22px 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:12px 18px;border-radius:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px;text-align:center;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.blue{background:var(--blue)}
+.btn.sm{min-height:40px;font-size:15px;padding:8px 14px;border-radius:12px;width:auto}
+.row{display:flex;gap:10px;align-items:center}
+.stack>*+*{margin-top:10px}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+input[type=tel],input[type=text]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-size:18px;padding:13px 14px;outline:none}
+input:focus{border-color:var(--teal)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:1px 0 0}
+.code{display:flex;gap:8px;justify-content:space-between}
+.code input{text-align:center;font-size:26px;font-weight:700;padding:12px 0}
+.hero{padding:26px 0 8px}
+.kicker{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(0,210,190,.14);color:var(--teal);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
+.helmets{display:flex;margin:22px 0 18px}
+.helmets .av{margin-left:-10px;border:3px solid var(--bg)}
+.helmets .av:first-child{margin-left:0}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;margin:0 6px 6px 0;white-space:nowrap}
+.pill.hit{background:rgba(0,210,190,.16);color:var(--teal);font-weight:700}
+.pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.feat{display:grid;gap:10px;margin:18px 0 22px}
+.feat div{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.feat b{font-size:22px;line-height:1}
+.progress{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 18px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--yellow));border-radius:6px;transition:width .3s}
+.qhead{font-size:26px;font-weight:700;line-height:1.1;margin:0 0 6px}
+.opts{display:grid;gap:10px;margin:16px 0 20px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--card);border:2px solid transparent;font-weight:600;font-size:15px;line-height:1.2}
+.opt small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:2px}
+.opt[aria-pressed=true]{border-color:var(--teal);background:var(--card2)}
+.opt .sw{width:14px;height:34px;border-radius:5px;flex:none}
+.opt .em{font-size:24px;flex:none;width:30px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.chip{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.chip[aria-pressed=true]{background:var(--teal);color:#032;border-color:var(--teal);font-weight:700}
+.sticky{position:sticky;bottom:-24px;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 35%)}
+.av{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:24px;position:relative}
+.av.lg{width:92px;height:92px;font-size:46px}
+.av.md{width:60px;height:60px;font-size:30px}
+.av.sm{width:34px;height:34px;font-size:17px}
+.fancard{border-radius:22px;padding:20px;position:relative;overflow:hidden;border:1px solid var(--line);margin:8px 0 18px}
+.fancard::after{content:"";position:absolute;inset:auto -40px -60px auto;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.07)}
+.fancard .num{position:absolute;right:16px;top:8px;font-size:84px;font-weight:900;font-style:italic;opacity:.16;letter-spacing:-4px}
+.fancard h2{margin:12px 0 2px;font-size:26px}
+.match{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;animation:pop .25s ease-out}
+.match .row{align-items:flex-start}
+.match h4{margin:0;font-size:19px;line-height:1.15}
+.match .meta{font-size:13px;color:var(--mute)}
+.score{margin-left:auto;text-align:right;flex:none}
+.score b{display:block;font-size:26px;font-weight:900;font-style:italic;line-height:1;color:var(--teal)}
+.score small{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.why{margin:12px 0 4px}
+.bio{font-size:15px;margin:10px 0 12px;color:#dfe6ff}
+.acts{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin-bottom:16px}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:9px 0;border-radius:9px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card2);color:var(--ink)}
+.notice{display:flex;gap:10px;align-items:flex-start;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.3);color:#ffe9a6;border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.notice.teal{background:rgba(0,210,190,.08);border-color:rgba(0,210,190,.3);color:#b6fff6}
+.list{display:grid;gap:8px}
+.item{all:unset;box-sizing:border-box;width:100%;overflow:hidden;cursor:pointer;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.item b{display:block;font-size:16px}
+.item .meta{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tx{flex:1;min-width:0;overflow:hidden}
+.status{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;flex:none}
+.status.wait{background:rgba(255,255,255,.08);color:var(--mute)}
+.status.ok{background:rgba(47,224,122,.15);color:var(--green)}
+.crewstack{display:flex;flex:none}
+.crewstack .av{margin-left:-12px;border:2px solid var(--card)}
+.crewstack .av:first-child{margin-left:0}
+.chatlog{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.msg{max-width:82%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:pop .18s ease-out;font-size:15px}
+.msg.them{align-self:flex-start;background:var(--card2);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;background:var(--blue);border-bottom-right-radius:6px}
+.msg.sys{align-self:center;max-width:92%;background:transparent;color:var(--mute);font-size:12px;text-align:center;padding:4px}
+.msg.blocked{align-self:flex-end;background:rgba(228,0,43,.12);border:1px dashed rgba(228,0,43,.6);color:#ffb3c1;font-size:13px}
+.msg .who{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:1px}
+.meet{align-self:stretch;background:linear-gradient(135deg,rgba(0,210,190,.18),rgba(31,91,255,.18));border:1px solid rgba(0,210,190,.4);border-radius:16px;padding:12px 14px;font-size:14px}
+.meet b{display:block;font-size:16px}
+.composer{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(6,16,42,.9)}
+.composer input{font-size:16px;padding:11px 14px;border-radius:999px}
+.composer .btn{width:48px;min-height:46px;padding:0;border-radius:50%;flex:none}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:6px 12px 0;flex:none;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{all:unset;cursor:pointer;white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:#dfe6ff}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{width:100%;background:var(--bg2);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow-y:auto;animation:up .25s ease-out}
+.sheet h3{margin-top:4px}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:30;animation:pop .2s;max-width:90%;text-align:center}
+.celebrate{text-align:center;padding:30px 0 10px}
+.celebrate .pair{display:flex;justify-content:center;align-items:center;gap:0;margin:20px 0}
+.celebrate .pair .av{border:4px solid var(--bg)}
+.celebrate .pair .av+.av{margin-left:-16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:26px;font-weight:900;font-style:italic;line-height:1.1}
+.stat small{color:var(--mute);font-size:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.challenge{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.challenge .progress{margin:10px 0 4px}
+.map{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;height:190px;overflow:hidden;margin-bottom:12px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.flag{font-size:12px;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.45);position:absolute;white-space:nowrap}
+.modrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;font-size:14px}
+.modrow q{display:block;margin:6px 0 10px;color:#ffd0d8;font-style:normal}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:6px;background:rgba(228,0,43,.2);color:#ff9fb2}
+.tag.ok{background:rgba(47,224,122,.15);color:var(--green)}
+a{color:var(--teal)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(40%)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+"use strict";
+/* ================= CONFIG / MOCK DATA (all fictional) ================= */
+const TEAMS = [
+  {id:"mer",name:"Mercedes",c:"#00d2be"},{id:"fer",name:"Ferrari",c:"#e8002d"},{id:"mcl",name:"McLaren",c:"#ff8000"},
+  {id:"rbr",name:"Red Bull",c:"#3671c6"},{id:"ast",name:"Aston Martin",c:"#229971"},{id:"alp",name:"Alpine",c:"#ff87bc"},
+  {id:"wil",name:"Williams",c:"#64c4ff"},{id:"rb",name:"Racing Bulls",c:"#6692ff"},{id:"haa",name:"Haas",c:"#b6babd"},
+  {id:"aud",name:"Audi",c:"#bb0a30"},{id:"cad",name:"Cadillac",c:"#c9a74a"},{id:"all",name:{en:"All of them!",tr:"Hepsi!"},c:"#ffd23f"}
+];
+const VIBES = [
+  {id:"strat",em:"🧠",en:["The Strategist","Tyres, undercuts, pit windows"],tr:["Stratejist","Lastik, undercut, pit pencereleri"]},
+  {id:"speed",em:"⚡",en:["Speed Lover","Overtakes, starts, pure noise"],tr:["Hız Tutkunu","Sollamalar, startlar, motor sesi"]},
+  {id:"new",em:"🌱",en:["Newcomer","First race, keen to learn"],tr:["Yeni Başlayan","İlk yarışım, öğrenmeye hevesliyim"]},
+  {id:"coll",em:"🏆",en:["Superfan","Caps, merch, decades of races"],tr:["Süper Fan","Şapkalar, ürünler, yılların yarışları"]}
+];
+const DAYS = [{id:"fri",en:"Fri 1 Oct",tr:"Cum 1 Eki"},{id:"sat",en:"Sat 2 Oct",tr:"Cmt 2 Eki"},{id:"sun",en:"Sun 3 Oct · Race",tr:"Paz 3 Eki · Yarış"}];
+const AREAS = [
+  {id:"main",en:"Main grandstand",tr:"Ana tribün"},{id:"t1",en:"Turn 1 stand",tr:"Viraj 1 tribünü"},
+  {id:"t8",en:"Turn 8 area",tr:"Viraj 8 bölgesi"},{id:"ga",en:"General admission",tr:"Genel giriş"},
+  {id:"tbd",en:"No ticket yet",tr:"Henüz biletim yok"}
+];
+const WANTS = [
+  {id:"watch",em:"👀",en:"Watch buddy",tr:"Yarış arkadaşı"},
+  {id:"walk",em:"🚶",en:"Walk or convoy to the circuit",tr:"Pist yoluna birlikte"},
+  {id:"games",em:"🎮",en:"Fan Village games",tr:"Fan Village oyunları"},
+  {id:"eve",em:"🌙",en:"Evening hangout",tr:"Akşam buluşması"}
+];
+const INTERESTS = [
+  {id:"sim",en:"Sim racing",tr:"Sim yarış"},{id:"kart",en:"Karting",tr:"Karting"},{id:"photo",en:"Photography",tr:"Fotoğraf"},
+  {id:"fantasy",en:"Fantasy league",tr:"Fantezi lig"},{id:"history",en:"F1 history",tr:"F1 tarihi"},{id:"merch",en:"Merch & caps",tr:"Ürün & şapka"},
+  {id:"tech",en:"Car tech",tr:"Araç teknolojisi"},{id:"food",en:"Street food",tr:"Sokak lezzetleri"},{id:"music",en:"Music",tr:"Müzik"}
+];
+const LANGS = [{id:"tr",en:"Türkçe",tr:"Türkçe"},{id:"en",en:"English",tr:"İngilizce"},{id:"de",en:"Deutsch",tr:"Almanca"}];
+const AVATARS = ["🏎️","🏁","🪖","🔧","🛞","⚡","🔥","🌙","🦊","🐺","🦅","🐯"];
+
+/* Fictional fans. Names are invented first name + initial. No photos: helmet-colour avatars only. */
+const FANS = [
+  {id:"f1",n:"Elif K.",age:24,city:"İstanbul",av:"🏎️",team:"mer",vibe:"strat",days:["sat","sun"],area:"t8",wants:["watch","walk"],ints:["fantasy","tech","photo"],langs:["tr","en"],
+    bio:{en:"Fantasy league champ of my office 🏆 Bringing a notebook for tyre stints. Walking from Beaport Saturday.",tr:"Ofisimin fantezi lig şampiyonu 🏆 Lastik stintleri için defterimi getiriyorum. Cumartesi Beaport'tan yürüyorum."}},
+  {id:"f2",n:"Mert A.",age:29,city:"Bursa",av:"🔥",team:"fer",vibe:"speed",days:["sun"],area:"t1",wants:["watch","eve"],ints:["sim","kart","music"],langs:["tr"],
+    bio:{en:"Turn 1 on lap 1 is why I live. Sim racer, karting on weekends.",tr:"İlk turda Viraj 1 için yaşıyorum. Sim yarışçı, hafta sonları karting."}},
+  {id:"f3",n:"Sophie L.",age:31,city:"Lyon → İstanbul",av:"🦊",team:"alp",vibe:"coll",days:["fri","sat","sun"],area:"main",wants:["walk","games","eve"],ints:["merch","history","food"],langs:["en"],
+    bio:{en:"12th GP abroad. First time in Türkiye, looking for locals to show me the best simit near the circuit!",tr:"Yurt dışındaki 12. GP'm. Türkiye'de ilk kez, pistin yakınındaki en iyi simidi gösterecek yerliler arıyorum!"}},
+  {id:"f4",n:"Can D.",age:22,city:"İzmir",av:"⚡",team:"mer",vibe:"speed",days:["sat","sun"],area:"t8",wants:["watch","games"],ints:["sim","tech","music"],langs:["tr","en"],
+    bio:{en:"Engineering student. Will explain DRS to anyone who asks (and to those who don't).",tr:"Mühendislik öğrencisi. DRS'i soran herkese anlatırım (sormayanlara da)."}},
+  {id:"f5",n:"Zeynep Y.",age:27,city:"Ankara",av:"🌙",team:"mcl",vibe:"new",days:["sun"],area:"ga",wants:["walk","watch"],ints:["photo","food","music"],langs:["tr","en"],
+    bio:{en:"First race ever! Got hooked through the docuseries. Bringing a camera and snacks.",tr:"İlk yarışım! Belgesel diziyle bağımlı oldum. Kamera ve atıştırmalık getiriyorum."}},
+  {id:"f6",n:"Jonas B.",age:35,city:"Köln",av:"🛞",team:"mer",vibe:"strat",days:["fri","sat","sun"],area:"main",wants:["watch","eve"],ints:["history","tech","fantasy"],langs:["en","de"],
+    bio:{en:"Saw Istanbul Park in 2005 and 2020. Happy to share old stories over a cold drink.",tr:"Istanbul Park'ı 2005 ve 2020'de izledim. Eski hikayeleri soğuk bir içecek eşliğinde anlatırım."}},
+  {id:"f7",n:"Deniz Ö.",age:26,city:"İstanbul",av:"🐺",team:"rbr",vibe:"speed",days:["sat","sun"],area:"t1",wants:["games","eve"],ints:["sim","music","kart"],langs:["tr","en"],
+    bio:{en:"Reaction-wall record holder (self-declared). Let's beat the Fan Village leaderboard as a crew.",tr:"Reaksiyon duvarı rekortmeni (kendi ilanım). Fan Village sıralamasını ekip olarak geçelim."}},
+  {id:"f8",n:"Ayşe T.",age:33,city:"İstanbul",av:"🦅",team:"fer",vibe:"coll",days:["sun"],area:"main",wants:["watch","walk"],ints:["merch","history","photo"],langs:["tr"],
+    bio:{en:"Ferrari cap collection: 41 and counting. Race day only, main grandstand.",tr:"Ferrari şapka koleksiyonum: 41 ve artıyor. Sadece yarış günü, ana tribün."}},
+  {id:"f9",n:"Omar H.",age:30,city:"Dubai",av:"🐯",team:"ast",vibe:"strat",days:["sat","sun"],area:"t8",wants:["walk","eve"],ints:["tech","food","fantasy"],langs:["en"],
+    bio:{en:"Flying in for the weekend. Need a walking crew from the ferry and a food tour after.",tr:"Hafta sonu için uçuyorum. Vapurdan yürüyecek bir ekip ve sonrasında yemek turu lazım."}},
+  {id:"f10",n:"Burak S.",age:41,city:"Kocaeli",av:"🔧",team:"wil",vibe:"coll",days:["fri","sat","sun"],area:"ga",wants:["games","watch"],ints:["history","kart","tech"],langs:["tr"],
+    bio:{en:"Bringing my two teenagers. Looking for other F1 families for the Fan Village games.",tr:"İki genç çocuğumla geliyorum. Fan Village oyunları için başka F1 aileleri arıyorum."}},
+  {id:"f11",n:"Lina M.",age:23,city:"İstanbul",av:"🏁",team:"mer",vibe:"new",days:["sat"],area:"t8",wants:["walk","games","watch"],ints:["photo","music","food"],langs:["tr","en"],
+    bio:{en:"Converted by my brother last season. Saturday quali only, Turn 8. Make it fun!",tr:"Geçen sezon kardeşim beni ikna etti. Sadece cumartesi sıralama, Viraj 8. Eğlenceli olsun!"}},
+  {id:"f12",n:"Emre P.",age:28,city:"Eskişehir",av:"🪖",team:"cad",vibe:"strat",days:["sun"],area:"t1",wants:["watch","walk"],ints:["fantasy","sim","tech"],langs:["tr","en"],
+    bio:{en:"Backing the new team from day one. Strategy nerd, calm watcher, loud on the last lap.",tr:"Yeni takımı ilk günden destekliyorum. Strateji meraklısı, sakin izleyici, son turda gürültücü."}}
+];
+const CREWS = [
+  {id:"c1",name:{en:"Turn 8 Tyre Whisperers",tr:"Viraj 8 Lastik Fısıldayanları"},members:["f1","f4","f6","f11"],max:6,days:["sat","sun"],area:"t8",tags:["watch","walk"],
+    meet:{en:"Beaport ferry pier · Sat 10:30",tr:"Beaport iskelesi · Cmt 10:30"},spot:{en:"Sting Energy lounge",tr:"Sting Energy lounge"}},
+  {id:"c2",name:{en:"Fan Village Speed Squad",tr:"Fan Village Hız Timi"},members:["f7","f2","f10"],max:6,days:["sat","sun"],area:"t1",tags:["games","eve"],
+    meet:{en:"Fan Village gaming area · Sat 16:00",tr:"Fan Village oyun alanı · Cmt 16:00"},spot:{en:"Reaction wall",tr:"Reaksiyon duvarı"}},
+  {id:"c3",name:{en:"First Race Club",tr:"İlk Yarış Kulübü"},members:["f5","f11","f3"],max:6,days:["sat","sun"],area:"ga",tags:["walk","watch"],
+    meet:{en:"Pit Lane Walk station 1 · Sun 09:45",tr:"Pit Lane Walk 1. durak · Paz 09:45"},spot:{en:"Gatorade hydration point",tr:"Gatorade su noktası"}},
+  {id:"c4",name:{en:"Main Stand Memory Lane",tr:"Ana Tribün Anılar Yolu"},members:["f6","f8","f3","f10","f9"],max:6,days:["sun"],area:"main",tags:["watch","eve"],
+    meet:{en:"Main grandstand gate B · Sun 11:00",tr:"Ana tribün B kapısı · Paz 11:00"},spot:{en:"Doritos snack stand",tr:"Doritos stand"}}
+];
+const BLOCK_WORDS = ["idiot","stupid","aptal","salak","date me","sevgilim ol","whatsapp","instagram","telegram","snap"];
+
+/* ================= TEXT ================= */
+const T = {
+ en:{
+  proto:"Prototype · mock data",
+  kicker:"Turkish GP · Istanbul Park · 1–3 Oct 2027",
+  heroTitle:"Find your F1 Buddy",
+  heroSub:"Don't watch the race alone. Find fans who back your team, sit near you and want the same weekend.",
+  f1:"Match by team, seat area, race day and vibe",f2:"Join a crew of 4–6 and unlock meet-up points",f3:"Moderated and safe: chat opens only when both say yes",
+  notDating:"This is a fan crew finder, not a dating app. 18+ only.",
+  start:"Find my crew",modLink:"Moderator view (demo)",
+  signTitle:"Quick sign-in",signSub:"Your number is only used to verify you. It's never shown to other fans.",
+  phone:"Mobile number",age18:"I'm 18 or over",rules:"I'll follow the Fan Code: be kind, keep it about F1, no flirting or selling.",
+  sendCode:"Send code",codeTitle:"Enter the code",codeSub:"We sent a 4-digit code to",codeHint:"Demo: type any 4 digits.",verify:"Verify",
+  q:"Question",of:"of",next:"Next",back:"Back",skip:"Skip",
+  q1:"Who do you back?",q1s:"Pick your team.",
+  q2:"What kind of fan are you?",q2s:"No wrong answers.",
+  q3:"When and where will you be?",q3s:"Pick your days and seat area.",days:"Days",area:"Seat area",
+  q4:"What are you looking for?",q4s:"Pick all that apply.",
+  q5:"What else are you into?",q5s:"Pick up to 4. We use them to break the ice.",langs:"Languages you speak",
+  q6:"How should other fans see you?",q6s:"Nickname and helmet avatar only. Surname and number stay hidden.",
+  nick:"Nickname",avatar:"Avatar",photoOpt:"Show a profile photo instead (optional, checked by a moderator)",
+  seeCard:"Build my fan card",
+  cardTitle:"Your fan card",cardSub:"This is what other fans see.",findMatches:"See my matches",
+  tabMatch:"Buddies",tabCrews:"Crews",tabChats:"Chats",tabMe:"Me",
+  buddies:"Buddies",crews:"Crews",
+  matchHint:"Sorted by how much you have in common. They only see you if you send a request.",
+  pass:"Pass",invite:"Send buddy request",sent:"Request sent",
+  why:"You both",match:"match",
+  noMore:"That's everyone for now. New fans join every day, check back later.",reset:"Show them again",
+  itsMatch:"It's a buddy match!",itsMatchSub:"You both said yes. Chat is open now, and it stays moderated.",
+  openChat:"Say hi",keepLooking:"Keep looking",
+  crewHint:"Crews are small groups of 4–6 fans. Join one to unlock a meet-up point and crew challenges.",
+  join:"Join crew",joined:"You're in",members:"members",spots:"spots left",
+  chatsEmpty:"No chats yet. Send a buddy request or join a crew to start one.",
+  pending:"Waiting",accepted:"Chat open",
+  chatSafe:"Moderated chat. Numbers, links and social handles are hidden. Meet only at official meet-up points.",
+  typeMsg:"Write a message…",
+  blockedMsg:"Not sent: for your safety, phone numbers, links, social handles and rude words are blocked. Use official meet-up points instead.",
+  report:"Report",blockUser:"Block",reportTitle:"Report this fan",reportSub:"A moderator reviews reports within 15 minutes on event days.",
+  r1:"Flirting or unwanted advances",r2:"Rude or offensive",r3:"Spam or selling tickets",r4:"Seems under 18",r5:"Something else",
+  sendReport:"Send report",reported:"Thanks. A moderator is on it. This fan can't message you any more.",cancel:"Cancel",
+  meetUnlocked:"Meet-up point unlocked",checkin:"Check in on site",checkedIn:"Checked in ✓ +50 crew points",
+  crewChallenges:"Crew challenges",crewPrize:"Crew prize",prizeText:"Finish all 3 challenges for a crew photo at the podium wall and a cold-drink voucher each.",
+  ch1:"Walk the Pit Lane route together",ch2:"Beat 0.250 s average on the reaction wall",ch3:"Everyone checks in at the meet-up point",
+  crewChat:"Crew chat",leave:"Leave crew",
+  meTitle:"My profile",editQuiz:"Retake the quiz",privacy:"Privacy & safety",
+  p1:"Surname and phone number are never shown",p2:"Chat only opens when both sides accept",p3:"Report and block in every chat",
+  p4:"Human moderators on event days",p5:"All chats and profiles are deleted 30 days after the race",
+  deleteAll:"Delete my data now",deleted:"Done. In the live product this deletes your profile and chats.",
+  restart:"Restart demo",
+  modTitle:"Moderator view",modSub:"What the event team sees. Demo data, plus anything blocked in this session.",
+  active:"Fans active",crewsFormed:"Crews formed",openReports:"Open reports",
+  queue:"Review queue",approve:"Allow",remove:"Remove & warn",autoBlocked:"Auto-blocked",userReport:"Fan report",resolved:"Resolved",
+  back2:"Back",
+  hi1:"Hey! 👋",hi2:"Walking from Beaport?",hi3:"Which session are you most excited about?",hi4:"Want to join a crew together?"
+ },
+ tr:{
+  proto:"Prototip · örnek veri",
+  kicker:"Türkiye GP · Istanbul Park · 1–3 Eki 2027",
+  heroTitle:"F1 Buddy'ni bul",
+  heroSub:"Yarışı tek başına izleme. Takımını tutan, yakınında oturan ve aynı hafta sonunu isteyen fanlarla tanış.",
+  f1:"Takım, tribün, yarış günü ve tarza göre eşleş",f2:"4–6 kişilik bir ekibe katıl, buluşma noktalarının kilidini aç",f3:"Moderasyonlu ve güvenli: sohbet ancak iki taraf da onaylarsa açılır",
+  notDating:"Bu bir fan ekibi bulma uygulaması, flört uygulaması değil. Sadece 18 yaş üstü.",
+  start:"Ekibimi bul",modLink:"Moderatör ekranı (demo)",
+  signTitle:"Hızlı giriş",signSub:"Numaran yalnızca doğrulama için kullanılır. Diğer fanlara asla gösterilmez.",
+  phone:"Cep telefonu",age18:"18 yaşından büyüğüm",rules:"Fan Kuralları'na uyacağım: nazik ol, konu F1 olsun, flört ya da satış yok.",
+  sendCode:"Kod gönder",codeTitle:"Kodu gir",codeSub:"4 haneli kodu gönderdik:",codeHint:"Demo: herhangi 4 rakam yaz.",verify:"Doğrula",
+  q:"Soru",of:"/",next:"İleri",back:"Geri",skip:"Atla",
+  q1:"Hangi takımı tutuyorsun?",q1s:"Takımını seç.",
+  q2:"Nasıl bir fansın?",q2s:"Yanlış cevap yok.",
+  q3:"Ne zaman ve nerede olacaksın?",q3s:"Günlerini ve tribün bölgeni seç.",days:"Günler",area:"Tribün bölgesi",
+  q4:"Ne arıyorsun?",q4s:"Uygun olanların hepsini seç.",
+  q5:"Başka nelerle ilgileniyorsun?",q5s:"En fazla 4 tane seç. Sohbeti başlatmak için kullanıyoruz.",langs:"Konuştuğun diller",
+  q6:"Diğer fanlar seni nasıl görsün?",q6s:"Sadece takma ad ve kask avatarı. Soyadın ve numaran gizli kalır.",
+  nick:"Takma ad",avatar:"Avatar",photoOpt:"Bunun yerine profil fotoğrafı göster (isteğe bağlı, moderatör onaylı)",
+  seeCard:"Fan kartımı oluştur",
+  cardTitle:"Fan kartın",cardSub:"Diğer fanlar seni böyle görür.",findMatches:"Eşleşmelerimi gör",
+  tabMatch:"Arkadaşlar",tabCrews:"Ekipler",tabChats:"Sohbetler",tabMe:"Ben",
+  buddies:"Arkadaşlar",crews:"Ekipler",
+  matchHint:"Ortak noktalara göre sıralandı. Sen istek göndermedikçe seni görmezler.",
+  pass:"Geç",invite:"Arkadaşlık isteği gönder",sent:"İstek gönderildi",
+  why:"İkiniz de",match:"uyum",
+  noMore:"Şimdilik herkes bu kadar. Her gün yeni fanlar katılıyor, sonra tekrar bak.",reset:"Tekrar göster",
+  itsMatch:"Arkadaş eşleşmesi!",itsMatchSub:"İkiniz de evet dediniz. Sohbet açıldı ve moderasyonlu kalıyor.",
+  openChat:"Merhaba de",keepLooking:"Bakmaya devam et",
+  crewHint:"Ekipler 4–6 fandan oluşan küçük gruplardır. Katıl, buluşma noktası ve ekip görevlerinin kilidini aç.",
+  join:"Ekibe katıl",joined:"Ekiptesin",members:"üye",spots:"yer kaldı",
+  chatsEmpty:"Henüz sohbet yok. Bir istek gönder ya da bir ekibe katıl.",
+  pending:"Bekliyor",accepted:"Sohbet açık",
+  chatSafe:"Moderasyonlu sohbet. Numaralar, linkler ve sosyal medya hesapları gizlenir. Sadece resmi buluşma noktalarında buluşun.",
+  typeMsg:"Mesaj yaz…",
+  blockedMsg:"Gönderilmedi: güvenliğin için telefon numarası, link, sosyal medya hesabı ve kaba sözler engellenir. Resmi buluşma noktalarını kullan.",
+  report:"Şikayet et",blockUser:"Engelle",reportTitle:"Bu fanı şikayet et",reportSub:"Etkinlik günlerinde moderatör 15 dakika içinde inceler.",
+  r1:"Flört ya da istenmeyen yaklaşım",r2:"Kaba ya da saldırgan",r3:"Spam ya da bilet satışı",r4:"18 yaşından küçük görünüyor",r5:"Başka bir şey",
+  sendReport:"Şikayeti gönder",reported:"Teşekkürler. Moderatör ilgileniyor. Bu fan artık sana mesaj atamaz.",cancel:"Vazgeç",
+  meetUnlocked:"Buluşma noktası açıldı",checkin:"Alanda giriş yap",checkedIn:"Giriş yapıldı ✓ +50 ekip puanı",
+  crewChallenges:"Ekip görevleri",crewPrize:"Ekip ödülü",prizeText:"3 görevi tamamlayın: podyum duvarında ekip fotoğrafı ve herkese bir soğuk içecek kuponu.",
+  ch1:"Pit Lane yürüyüşünü birlikte tamamlayın",ch2:"Reaksiyon duvarında ortalama 0,250 sn'nin altına inin",ch3:"Herkes buluşma noktasında giriş yapsın",
+  crewChat:"Ekip sohbeti",leave:"Ekipten ayrıl",
+  meTitle:"Profilim",editQuiz:"Testi yeniden yap",privacy:"Gizlilik ve güvenlik",
+  p1:"Soyadın ve telefon numaran asla gösterilmez",p2:"Sohbet ancak iki taraf da kabul edince açılır",p3:"Her sohbette şikayet ve engelleme",
+  p4:"Etkinlik günlerinde gerçek moderatörler",p5:"Tüm sohbetler ve profiller yarıştan 30 gün sonra silinir",
+  deleteAll:"Verilerimi şimdi sil",deleted:"Tamam. Gerçek üründe bu, profilini ve sohbetlerini siler.",
+  restart:"Demoyu baştan başlat",
+  modTitle:"Moderatör ekranı",modSub:"Etkinlik ekibinin gördüğü ekran. Örnek veri ve bu oturumda engellenenler.",
+  active:"Aktif fan",crewsFormed:"Kurulan ekip",openReports:"Açık şikayet",
+  queue:"İnceleme sırası",approve:"İzin ver",remove:"Kaldır ve uyar",autoBlocked:"Otomatik engel",userReport:"Fan şikayeti",resolved:"Çözüldü",
+  back2:"Geri",
+  hi1:"Selam! 👋",hi2:"Beaport'tan mı yürüyorsun?",hi3:"En çok hangi seansı bekliyorsun?",hi4:"Birlikte bir ekibe katılalım mı?"
+ }
+};
+
+/* ================= STATE ================= */
+const S = {
+  lang:(navigator.language||"").toLowerCase().startsWith("tr")?"tr":"en",
+  screen:"welcome", step:0, tab:"match", sub:"buddies",
+  phone:"", age:false, rules:false, code:["","","",""],
+  me:{team:null,vibe:null,days:[],area:null,wants:[],ints:[],langs:[],nick:"",av:"🪖"},
+  passed:new Set(), requests:{}, // fanId -> "pending"|"accepted"
+  joined:new Set(), chats:{},  // id -> [{from,text,kind}]
+  blocked:new Set(), checkin:{}, chatId:null, crewId:null, reports:[], modLog:[], modDone:new Set(),
+  sheet:null, toast:null
+};
+const t = k => (T[S.lang][k] ?? T.en[k] ?? k);
+const L = o => typeof o==="string"?o:(o[S.lang]??o.en);
+const byId = (arr,id)=>arr.find(x=>x.id===id);
+const fan = id => byId(FANS,id);
+const team = id => byId(TEAMS,id)||TEAMS[TEAMS.length-1];
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inter = (a,b)=>a.filter(x=>b.includes(x));
+
+function avatar(p,size=""){
+  const c=team(p.team).c;
+  return `<span class="av ${size}" style="background:radial-gradient(circle at 30% 25%,${c}cc,${c}55 60%,#0b1b45)" aria-hidden="true">${p.av}</span>`;
+}
+
+/* ================= MATCHING ================= */
+function scoreFan(f){
+  const m=S.me, why=[];
+  let s=0;
+  if(m.team && (m.team===f.team || m.team==="all")){s+=30; why.push(L(team(f.team).name));}
+  const d=inter(m.days,f.days); if(d.length){s+=8+6*d.length; why.push(d.map(x=>L(byId(DAYS,x)).split(" ·")[0]).join(" + "));}
+  if(m.area && m.area===f.area && m.area!=="tbd"){s+=18; why.push(L(byId(AREAS,f.area)));}
+  const w=inter(m.wants,f.wants); s+=9*w.length; w.forEach(x=>why.push(byId(WANTS,x).em+" "+L(byId(WANTS,x))));
+  const i=inter(m.ints,f.ints); s+=5*i.length; i.forEach(x=>why.push(L(byId(INTERESTS,x))));
+  if(m.vibe===f.vibe){s+=6; why.push(L(byId(VIBES,f.vibe))[0]);}
+  if(!m.langs.length || inter(m.langs,f.langs).length) s+=6; else s-=25;
+  return {pct:Math.max(41,Math.min(98,Math.round(40+s*0.62))), why};
+}
+function ranked(){
+  return FANS.filter(f=>!S.passed.has(f.id)&&!S.blocked.has(f.id)).map(f=>({f,...scoreFan(f)})).sort((a,b)=>b.pct-a.pct);
+}
+
+/* ================= RENDER ================= */
+const app=document.getElementById("app");
+function render(){
+  const fn={welcome:vWelcome,signin:vSignin,code:vCode,quiz:vQuiz,card:vCard,main:vMain,chat:vChat,crew:vCrew,mod:vMod,match:vMatched}[S.screen];
+  const keepScroll = render.keep; render.keep=false;
+  const prev = app.querySelector("main")?.scrollTop||0;
+  app.innerHTML = fn() + (S.sheet?sheet():"") + (S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:"") + `<div class="proto">${t("proto")}</div>`;
+  const mn=app.querySelector("main");
+  if(mn){ if(keepScroll) mn.scrollTop=prev; if(S.screen==="chat") mn.scrollTop=mn.scrollHeight; }
+  const f=app.querySelector("[data-focus]"); if(f) f.focus({preventScroll:true});
+}
+function langToggle(){
+  return `<div class="lang" role="group" aria-label="Language"><button data-act="lang" data-v="en" aria-pressed="${S.lang==="en"}">EN</button><button data-act="lang" data-v="tr" aria-pressed="${S.lang==="tr"}">TR</button></div>`;
+}
+function topBar(title,sub,backAct,extra=""){
+  return `<div class="top">${backAct?`<button class="iconbtn" data-act="${backAct}" aria-label="${t("back")}">‹</button>`:`<span class="iconbtn" aria-hidden="true">🏁</span>`}
+  <h2>${title}${sub?`<small>${sub}</small>`:""}</h2>${extra}${langToggle()}</div>`;
+}
+
+function vWelcome(){
+  const show=["f1","f2","f3","f5","f7"].map(id=>avatar(fan(id),"md")).join("");
+  return topBar("F1 Buddy","",null)+`<main>
+  <div class="hero"><span class="kicker">${t("kicker")}</span>
+  <h1>${t("heroTitle")}</h1><p class="mute">${t("heroSub")}</p>
+  <div class="helmets">${show}</div></div>
+  <div class="feat"><div><b>🎯</b><span>${t("f1")}</span></div><div><b>👥</b><span>${t("f2")}</span></div><div><b>🛡️</b><span>${t("f3")}</span></div></div>
+  <div class="notice teal"><span>ℹ️</span><span>${t("notDating")}</span></div>
+  <button class="btn" data-act="go" data-v="signin">${t("start")} →</button>
+  <p class="small mute" style="text-align:center;margin-top:16px"><a href="#" data-act="go" data-v="mod">${t("modLink")}</a></p>
+  </main>`;
+}
+function vSignin(){
+  const ok=S.phone.replace(/\D/g,"").length>=10&&S.age&&S.rules;
+  return topBar(t("signTitle"),"","go:welcome")+`<main>
+  <p class="mute">${t("signSub")}</p>
+  <label class="field"><span>${t("phone")}</span><input type="tel" inputmode="tel" autocomplete="off" placeholder="+90 5__ ___ __ __" value="${esc(S.phone)}" data-in="phone" data-focus></label>
+  <label class="check"><input type="checkbox" data-in="age" ${S.age?"checked":""}><span>${t("age18")}</span></label>
+  <label class="check"><input type="checkbox" data-in="rules" ${S.rules?"checked":""}><span>${t("rules")}</span></label>
+  <div class="sticky"><button class="btn" data-act="go" data-v="code" ${ok?"":"disabled"} id="sendcode">${t("sendCode")}</button></div>
+  </main>`;
+}
+function vCode(){
+  const ok=S.code.every(c=>/\d/.test(c));
+  return topBar(t("codeTitle"),"","go:signin")+`<main>
+  <p class="mute">${t("codeSub")} <b style="color:var(--ink)">${esc(S.phone)}</b></p>
+  <div class="code">${S.code.map((c,i)=>`<input type="text" inputmode="numeric" maxlength="1" aria-label="Digit ${i+1}" value="${c}" data-code="${i}" ${i===S.code.findIndex(x=>!x)||(i===0&&!ok&&S.code.every(x=>!x))?"data-focus":""}>`).join("")}</div>
+  <p class="small mute" style="margin-top:10px">${t("codeHint")}</p>
+  <div class="sticky"><button class="btn" data-act="verify" ${ok?"":"disabled"} id="verify">${t("verify")}</button></div>
+  </main>`;
+}
+const QN=6;
+function quizCanNext(){
+  const m=S.me;
+  return [!!m.team,!!m.vibe,m.days.length&&m.area,m.wants.length,m.langs.length,m.nick.trim().length>=2][S.step];
+}
+function vQuiz(){
+  const m=S.me, st=S.step;
+  let body="";
+  if(st===0) body=`<div class="opts two">${TEAMS.map(x=>`<button class="opt" data-act="set" data-k="team" data-v="${x.id}" aria-pressed="${m.team===x.id}"><span class="sw" style="background:${x.c}"></span>${L(x.name)}</button>`).join("")}</div>`;
+  if(st===1) body=`<div class="opts">${VIBES.map(x=>`<button class="opt" data-act="set" data-k="vibe" data-v="${x.id}" aria-pressed="${m.vibe===x.id}"><span class="em">${x.em}</span><span>${x[S.lang][0]}<small>${x[S.lang][1]}</small></span></button>`).join("")}</div>`;
+  if(st===2) body=`<h3>${t("days")}</h3><div class="chips">${DAYS.map(x=>chip("days",x)).join("")}</div>
+    <h3>${t("area")}</h3><div class="opts">${AREAS.map(x=>`<button class="opt" data-act="set" data-k="area" data-v="${x.id}" aria-pressed="${m.area===x.id}">${L(x)}</button>`).join("")}</div>`;
+  if(st===3) body=`<div class="opts">${WANTS.map(x=>`<button class="opt" data-act="tog" data-k="wants" data-v="${x.id}" aria-pressed="${m.wants.includes(x.id)}"><span class="em">${x.em}</span>${L(x)}</button>`).join("")}</div>`;
+  if(st===4) body=`<div class="chips">${INTERESTS.map(x=>chip("ints",x)).join("")}</div><h3>${t("langs")}</h3><div class="chips">${LANGS.map(x=>chip("langs",x)).join("")}</div>`;
+  if(st===5) body=`<label class="field"><span>${t("nick")}</span><input type="text" maxlength="16" autocomplete="off" value="${esc(m.nick)}" data-in="nick" placeholder="${S.lang==="tr"?"ör. Pistci34":"e.g. Pitwall34"}" data-focus></label>
+    <h3>${t("avatar")}</h3><div class="chips">${AVATARS.map(a=>`<button class="chip" style="font-size:22px;padding:6px 10px" data-act="set" data-k="av" data-v="${a}" aria-pressed="${m.av===a}">${a}</button>`).join("")}</div>
+    <label class="check mute small"><input type="checkbox" disabled><span>${t("photoOpt")}</span></label>`;
+  const qs=["q1","q2","q3","q4","q5","q6"][st];
+  return topBar(`${t("q")} ${st+1} ${t("of")} ${QN}`,"",st?"qback":(S.registered?"tabgo:me":"go:code"))+`<main>
+   <div class="progress"><i style="width:${(st+1)/QN*100}%"></i></div>
+   <p class="qhead">${t(qs)}</p><p class="mute">${t(qs+"s")}</p>${body}
+   <div class="sticky"><button class="btn" data-act="qnext" ${quizCanNext()?"":"disabled"} id="qnext">${st===QN-1?t("seeCard"):t("next")} →</button></div></main>`;
+}
+function chip(k,x){
+  const on=S.me[k].includes(x.id);
+  return `<button class="chip" data-act="tog" data-k="${k}" data-v="${x.id}" aria-pressed="${on}">${L(x)}</button>`;
+}
+function meCard(){
+  const m=S.me, tm=team(m.team), v=byId(VIBES,m.vibe);
+  return `<div class="fancard" style="background:linear-gradient(140deg,${tm.c}55,#10224f 55%)">
+    <span class="num">${esc((m.nick.match(/\d+/)||["01"])[0].slice(0,2))}</span>
+    ${avatar({team:m.team,av:m.av},"lg")}
+    <h2>${esc(m.nick||"Fan")}</h2>
+    <div class="mute small" style="margin-bottom:10px">${v.em} ${v[S.lang][0]} · ${L(tm.name)}</div>
+    <div>${m.days.map(d=>`<span class="pill">📅 ${L(byId(DAYS,d))}</span>`).join("")}<span class="pill">📍 ${L(byId(AREAS,m.area))}</span></div>
+    <div>${m.wants.map(w=>`<span class="pill">${byId(WANTS,w).em} ${L(byId(WANTS,w))}</span>`).join("")}</div>
+    <div>${m.ints.map(w=>`<span class="pill">${L(byId(INTERESTS,w))}</span>`).join("")}</div>
+  </div>`;
+}
+function vCard(){
+  return topBar(t("cardTitle"),"","qback")+`<main><p class="mute">${t("cardSub")}</p>${meCard()}
+  <div class="sticky"><button class="btn" data-act="go" data-v="main">${t("findMatches")} →</button></div></main>`;
+}
+
+function vMain(){
+  const tabs=[["match","🤝",t("tabMatch")],["crews","👥",t("tabCrews")],["chats","💬",t("tabChats")],["me","🪖",t("tabMe")]];
+  const unread=Object.keys(S.chats).filter(id=>S.chats[id].unread).length;
+  let body="",title="";
+  if(S.tab==="match"){title=t("buddies");body=vBuddies();}
+  if(S.tab==="crews"){title=t("crews");body=vCrews();}
+  if(S.tab==="chats"){title=t("tabChats");body=vChats();}
+  if(S.tab==="me"){title=t("meTitle");body=vMe();}
+  return topBar(title,"",null)+`<main>${body}</main><nav class="nav">${tabs.map(([id,ic,lb])=>`<button class="tab" data-act="tab" data-v="${id}" ${S.tab===id?'aria-current="page"':""}><b>${ic}</b>${lb}${id==="chats"&&unread?`<span class="badge">${unread}</span>`:""}</button>`).join("")}</nav>`;
+}
+function vBuddies(){
+  const list=ranked().filter(x=>!S.requests[x.f.id]);
+  if(!list.length) return `<p class="mute">${t("noMore")}</p><button class="btn ghost" data-act="unpass">${t("reset")}</button>`;
+  return `<p class="small mute">${t("matchHint")}</p>`+list.slice(0,6).map(({f,pct,why})=>`
+  <article class="match">
+    <div class="row">${avatar(f,"md")}<div><h4>${esc(f.n)}, ${f.age}</h4><div class="meta">${esc(f.city)} · ${byId(VIBES,f.vibe).em} ${byId(VIBES,f.vibe)[S.lang][0]}</div>
+    <div class="meta"><span class="pill" style="margin:6px 0 0"><i style="background:${team(f.team).c}"></i>${L(team(f.team).name)}</span></div></div>
+    <div class="score"><b>${pct}%</b><small>${t("match")}</small></div></div>
+    <p class="bio">${esc(L(f.bio))}</p>
+    ${why.length?`<div class="why small mute">${t("why")}:</div><div>${why.slice(0,6).map(w=>`<span class="pill hit">${esc(w)}</span>`).join("")}</div>`:""}
+    <div class="acts" style="margin-top:12px"><button class="btn ghost sm" style="width:100%" data-act="pass" data-v="${f.id}">${t("pass")}</button><button class="btn sm" style="width:100%" data-act="invite" data-v="${f.id}">${t("invite")}</button></div>
+  </article>`).join("");
+}
+function crewScore(c){
+  const m=S.me; let s=0;
+  s+=inter(m.days,c.days).length*10; if(c.area===m.area)s+=20; s+=inter(m.wants,c.tags).length*12;
+  s+=c.members.filter(id=>fan(id).team===m.team).length*6;
+  return Math.max(52,Math.min(97,50+s));
+}
+function vCrews(){
+  const list=[...CREWS].sort((a,b)=>crewScore(b)-crewScore(a));
+  return `<p class="small mute">${t("crewHint")}</p><div class="list">`+list.map(c=>{
+    const n=c.members.length+(S.joined.has(c.id)?1:0);
+    return `<button class="item" data-act="crew" data-v="${c.id}">
+     <div class="crewstack">${c.members.slice(0,4).map(id=>avatar(fan(id),"sm")).join("")}</div>
+     <div class="tx"><b>${esc(L(c.name))}</b><div class="meta">${n}/${c.max} ${t("members")} · ${L(byId(AREAS,c.area))}</div>
+     <div class="meta">${c.tags.map(x=>byId(WANTS,x).em+" "+L(byId(WANTS,x))).join(" · ")}</div></div>
+     ${S.joined.has(c.id)?`<span class="status ok">${t("joined")}</span>`:`<span class="score"><b style="font-size:20px">${crewScore(c)}%</b></span>`}
+    </button>`}).join("")+`</div>`;
+}
+function vChats(){
+  const rows=[];
+  for(const c of CREWS) if(S.joined.has(c.id)){const last=(S.chats[c.id]||[]).filter(x=>x.kind!=="sys").slice(-1)[0];
+    rows.push(`<button class="item" data-act="crew" data-v="${c.id}"><div class="crewstack">${c.members.slice(0,3).map(id=>avatar(fan(id),"sm")).join("")}</div><div class="tx"><b>${esc(L(c.name))}</b><div class="meta">${last?esc(last.text):t("crewChat")}</div></div>${S.chats[c.id]?.unread?'<span class="status ok">•</span>':""}</button>`);}
+  for(const [id,st] of Object.entries(S.requests)){ if(S.blocked.has(id)) continue; const f=fan(id); const last=(S.chats[id]||[]).filter(x=>x.kind!=="sys").slice(-1)[0];
+    rows.push(`<button class="item" data-act="${st==="accepted"?"chat":"noop"}" data-v="${id}">${avatar(f)}<div class="tx"><b>${esc(f.n)}</b><div class="meta">${st==="accepted"&&last?esc(last.text):L(team(f.team).name)+" · "+L(byId(AREAS,f.area))}</div></div><span class="status ${st==="accepted"?"ok":"wait"}">${st==="accepted"?(S.chats[id]?.unread?"• ":"")+t("accepted"):t("pending")}</span></button>`);}
+  return rows.length?`<div class="list">${rows.join("")}</div>`:`<p class="mute">${t("chatsEmpty")}</p>`;
+}
+function vMe(){
+  return meCard()+`<button class="btn ghost" data-act="retake">${t("editQuiz")}</button>
+  <h3>${t("privacy")}</h3><div class="feat" style="margin-top:0">${["p1","p2","p3","p4","p5"].map((k,i)=>`<div><b>${["🙈","🤝","🚩","🧑‍⚖️","🗑️"][i]}</b><span>${t(k)}</span></div>`).join("")}</div>
+  <div class="stack"><button class="btn ghost" data-act="deleteall">${t("deleteAll")}</button>
+  <button class="btn ghost" data-act="go" data-v="mod">${t("modLink")}</button>
+  <button class="btn ghost" data-act="restart">${t("restart")}</button></div>`;
+}
+function vMatched(){
+  const f=fan(S.chatId);
+  return topBar("F1 Buddy","",null)+`<main><div class="celebrate">
+   <span class="kicker">🏁 ${t("itsMatch")}</span>
+   <div class="pair">${avatar({team:S.me.team,av:S.me.av},"lg")}${avatar(f,"lg")}</div>
+   <h1 style="font-size:28px">${esc(S.me.nick)} + ${esc(f.n)}</h1>
+   <p class="mute">${t("itsMatchSub")}</p>
+   <div style="margin:10px 0 20px">${scoreFan(f).why.slice(0,4).map(w=>`<span class="pill hit">${esc(w)}</span>`).join("")}</div>
+   <div class="stack"><button class="btn" data-act="chat" data-v="${f.id}">${t("openChat")} 💬</button><button class="btn ghost" data-act="tabgo" data-v="match">${t("keepLooking")}</button></div>
+  </div></main>`;
+}
+function chatBody(id){
+  return (S.chats[id]||[]).map(m=>{
+    if(m.kind==="sys") return `<div class="msg sys">${esc(m.text)}</div>`;
+    if(m.kind==="blocked") return `<div class="msg blocked">🛡️ ${t("blockedMsg")}</div>`;
+    if(m.kind==="meet") return `<div class="meet">📍 <b>${esc(m.title)}</b>${esc(m.text)}</div>`;
+    const mine=m.from==="me";
+    return `<div class="msg ${mine?"me":"them"}">${!mine&&m.from&&S.crewId?`<span class="who">${esc(fan(m.from).n)}</span>`:""}${esc(m.text)}</div>`;
+  }).join("");
+}
+function composer(){
+  return `<div class="quick">${["hi1","hi2","hi3","hi4"].map(k=>`<button data-act="quick" data-v="${k}">${t(k)}</button>`).join("")}</div>
+  <form class="composer" data-form="send"><input type="text" id="msgin" autocomplete="off" placeholder="${t("typeMsg")}" aria-label="${t("typeMsg")}"><button class="btn" aria-label="Send">➤</button></form>`;
+}
+function vChat(){
+  const f=fan(S.chatId); if(S.chats[f.id]) S.chats[f.id].unread=false;
+  return topBar(esc(f.n),`${L(team(f.team).name)} · ${L(byId(AREAS,f.area))}`,"tabgo:chats",`<button class="iconbtn" data-act="report" aria-label="${t("report")}">🚩</button>`)+
+  `<main><div class="notice teal"><span>🛡️</span><span>${t("chatSafe")}</span></div><div class="chatlog">${chatBody(f.id)}</div></main>`+composer();
+}
+function vCrew(){
+  const c=byId(CREWS,S.crewId), inCrew=S.joined.has(c.id); if(S.chats[c.id]) S.chats[c.id].unread=false;
+  const n=c.members.length+(inCrew?1:0), ci=!!S.checkin[c.id];
+  const prog=[inCrew?60:0,inCrew?35:0,ci?100:0];
+  let body=`<div class="row" style="margin-bottom:12px"><div class="crewstack">${c.members.map(id=>avatar(fan(id),"md")).join("")}${inCrew?avatar({team:S.me.team,av:S.me.av},"md"):""}</div></div>
+   <p class="mute small">${n}/${c.max} ${t("members")} · ${c.max-n} ${t("spots")} · ${c.days.map(d=>L(byId(DAYS,d)).split(" ·")[0]).join(", ")}</p>
+   <div>${c.members.map(id=>`<span class="pill"><i style="background:${team(fan(id).team).c}"></i>${esc(fan(id).n)}</span>`).join("")}</div>`;
+  if(!inCrew){
+    body+=`<h3>${t("meetUnlocked")}</h3><div class="map" style="height:120px;filter:blur(5px);opacity:.6">${mapSvg()}</div>
+    <div class="sticky"><button class="btn" data-act="join" data-v="${c.id}">${t("join")} →</button></div>`;
+  } else {
+    body+=`<h3>📍 ${t("meetUnlocked")}</h3><div class="map">${mapSvg()}<span class="flag" style="left:52%;top:18%">📍 ${esc(L(c.spot))}</span><span class="flag" style="left:6%;bottom:12%">⛴️ Beaport</span><span class="flag" style="right:6%;bottom:10%">🎮 Fan Village</span></div>
+    <div class="meet" style="margin-bottom:12px"><b>${esc(L(c.meet))}</b>${esc(L(c.spot))}</div>
+    <button class="btn ${ci?"ghost":"blue"}" data-act="checkin" data-v="${c.id}" ${ci?"disabled":""}>${ci?t("checkedIn"):"📲 "+t("checkin")}</button>
+    <h3>${t("crewChallenges")}</h3>
+    ${["ch1","ch2","ch3"].map((k,i)=>`<div class="challenge"><div class="row"><b style="flex:1;font-size:15px">${t(k)}</b><span class="small mute">${prog[i]}%</span></div><div class="progress"><i style="width:${prog[i]}%"></i></div></div>`).join("")}
+    <div class="notice"><span>🏆</span><span><b>${t("crewPrize")}:</b> ${t("prizeText")}</span></div>
+    <h3>${t("crewChat")}</h3><div class="chatlog">${chatBody(c.id)}</div>`;
+  }
+  return topBar(esc(L(c.name)),`${L(byId(AREAS,c.area))}`,"crewback",inCrew?`<button class="iconbtn" data-act="report" aria-label="${t("report")}">🚩</button>`:"")+`<main>${body}</main>`+(inCrew?composer():"");
+}
+function mapSvg(){
+  return `<svg viewBox="0 0 400 190" aria-hidden="true"><defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(255,255,255,.05)"/></pattern></defs>
+  <rect width="400" height="190" fill="url(#g)"/>
+  <path d="M60 150 C90 80 140 60 190 70 S280 40 320 70 S360 140 300 150 S200 130 160 150 S90 175 60 150Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M30 170 Q120 120 215 52" fill="none" stroke="#00d2be" stroke-width="3" stroke-dasharray="6 6"/>
+  <circle cx="215" cy="52" r="9" fill="#e4002b"/><circle cx="30" cy="170" r="6" fill="#ffd23f"/><circle cx="350" cy="160" r="6" fill="#1f5bff"/></svg>`;
+}
+function vMod(){
+  const base=[
+    {id:"m1",type:"autoBlocked",who:"Kaan_09",text:"add me on insta @kaan..."},
+    {id:"m2",type:"userReport",who:"TurboAli",text:S.lang==="tr"?"Yarışı boş ver, benimle yemeğe çık":"forget the race, come to dinner with me"},
+    {id:"m3",type:"autoBlocked",who:"Seller22",text:"2x Main grandstand tickets cheap, DM 05xx..."}
+  ];
+  const items=[...S.modLog,...S.reports,...base];
+  const open=items.filter(x=>!S.modDone.has(x.id)).length;
+  return topBar(t("modTitle"),"",S.me.nick?"tabgo:me":"go:welcome")+`<main>
+  <p class="mute small">${t("modSub")}</p>
+  <div class="grid3"><div class="stat"><b>2,418</b><small>${t("active")}</small></div><div class="stat"><b>${312+S.joined.size}</b><small>${t("crewsFormed")}</small></div><div class="stat"><b style="color:${open?"var(--red)":"var(--green)"}">${open}</b><small>${t("openReports")}</small></div></div>
+  <h3>${t("queue")}</h3>
+  ${items.map(x=>`<div class="modrow"><div class="row"><span class="tag ${S.modDone.has(x.id)?"ok":""}">${S.modDone.has(x.id)?t("resolved"):t(x.type)}</span><b style="font-size:14px">${esc(x.who)}</b></div><q>${esc(x.text)}</q>
+   ${S.modDone.has(x.id)?"":`<div class="row"><button class="btn ghost sm" data-act="modok" data-v="${x.id}">${t("approve")}</button><button class="btn sm" data-act="modok" data-v="${x.id}">${t("remove")}</button></div>`}</div>`).join("")}
+  </main>`;
+}
+function sheet(){
+  if(S.sheet==="report") return `<div class="sheet-bg" data-act="closesheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("reportTitle")}" data-stop>
+   <h3>${t("reportTitle")}</h3><p class="small mute">${t("reportSub")}</p>
+   <div class="opts" style="margin-top:8px">${["r1","r2","r3","r4","r5"].map(k=>`<button class="opt" data-act="rsel" data-v="${k}" aria-pressed="${S.rsel===k}">${t(k)}</button>`).join("")}</div>
+   <div class="stack"><button class="btn" data-act="sendreport" ${S.rsel?"":"disabled"}>${t("sendReport")}</button><button class="btn ghost" data-act="closesheet">${t("cancel")}</button></div></div></div>`;
+  return "";
+}
+
+/* ================= SCRIPTED REPLIES ================= */
+function reply(f,ctx){
+  const tr=S.lang==="tr", m=S.me;
+  const sameArea=m.area===f.area, walk=f.wants.includes("walk");
+  const lines = tr ? [
+    `Selam ${m.nick}! ${L(team(f.team).name)} fanı olarak hoş geldin 😄`,
+    sameArea?`Biz de ${L(byId(AREAS,f.area))} bölgesindeyiz, harika!`:`Ben ${L(byId(AREAS,f.area))} bölgesindeyim ama sıralama sonrası buluşabiliriz.`,
+    walk?"Beaport'tan pist yoluna birlikte yürüyelim mi? Uygulamadaki buluşma noktasını öneriyorum.":"Fan Village'da reaksiyon duvarında kapışalım mı? 😅"
+  ] : [
+    `Hey ${m.nick}! Great to meet another fan 😄`,
+    sameArea?`I'm in the ${L(byId(AREAS,f.area))} too, perfect!`:`I'm in the ${L(byId(AREAS,f.area))}, but we can meet up after quali.`,
+    walk?"Want to do the walk from Beaport together? I'd suggest the official meet-up point in the app.":"Fancy a go at the reaction wall in the Fan Village? 😅"
+  ];
+  return lines[Math.min(ctx,lines.length-1)];
+}
+function crewReply(c,n){
+  const tr=S.lang==="tr"; const ids=c.members; const who=ids[n%ids.length];
+  const en=["Welcome to the crew! 🏁","We're meeting at the spot on the card, look for the teal flag.","I'll bring a spare poncho in case of rain ☔","Reaction wall after lunch? We need a fast one 😄"];
+  const trl=["Ekibe hoş geldin! 🏁","Karttaki noktada buluşuyoruz, turkuaz bayrağı ara.","Yağmur ihtimaline karşı yedek pançom var ☔","Öğle yemeğinden sonra reaksiyon duvarı? Hızlı birine ihtiyacımız var 😄"];
+  return {from:who,text:(tr?trl:en)[n%4]};
+}
+
+/* ================= SAFETY FILTER ================= */
+function unsafe(txt){
+  const s=txt.toLowerCase();
+  if(/(\+?\d[\d\s().-]{6,}\d)/.test(s)) return "phone";
+  if(/(https?:\/\/|www\.|\.com\b|\.net\b|\.tr\b)/.test(s)) return "link";
+  if(/@[a-z0-9_.]{2,}/.test(s)||/\S+@\S+\.\S+/.test(s)) return "handle";
+  if(BLOCK_WORDS.some(w=>s.includes(w))) return "word";
+  return null;
+}
+
+/* ================= ACTIONS ================= */
+function toast(msg){S.toast=msg;render.keep=true;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast=null;render.keep=true;render();},2600);}
+function push(id,m){(S.chats[id]=S.chats[id]||[]).push(m);}
+function sendMsg(text){
+  text=text.trim(); if(!text) return;
+  const id=S.screen==="crew"?S.crewId:S.chatId;
+  const bad=unsafe(text);
+  if(bad){
+    push(id,{kind:"blocked",from:"me"});
+    S.modLog.unshift({id:"b"+Date.now(),type:"autoBlocked",who:S.me.nick,text});
+    render(); return;
+  }
+  push(id,{from:"me",text}); render();
+  const count=(S.chats[id]||[]).filter(x=>x.from==="me"&&!x.kind).length;
+  setTimeout(()=>{
+    if(S.screen==="crew"&&id===S.crewId){ push(id,crewReply(byId(CREWS,id),count)); }
+    else if(S.screen==="chat"&&id===S.chatId){
+      const f=fan(id); if(S.blocked.has(f.id)) return;
+      push(id,{from:f.id,text:reply(f,count)});
+      if(count===1){ const c=CREWS.find(c=>c.members.includes(f.id)); if(c) push(id,{kind:"meet",title:S.lang==="tr"?"Önerilen buluşma noktası":"Suggested meet-up point",text:L(c.meet)+" · "+L(c.spot)});}
+    } else return;
+    render.keep=true; render();
+  },900+Math.random()*700);
+}
+
+app.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");
+  if(!el){return;}
+  if(el.matches(".sheet-bg") && e.target.closest("[data-stop]")) return;
+  e.preventDefault();
+  let a=el.dataset.act, v=el.dataset.v;
+  if(a.includes(":")) [a,v]=a.split(":");
+  const m=S.me;
+  switch(a){
+    case "lang": S.lang=v; document.documentElement.lang=v; render.keep=true; break;
+    case "go": S.screen=v; if(v==="main"){S.tab="match"; S.registered=true;} break;
+    case "verify": S.screen="quiz"; S.step=0; break;
+    case "set": m[el.dataset.k]=v; render.keep=true; break;
+    case "tog": { const k=el.dataset.k, arr=m[k]; const i=arr.indexOf(v);
+      if(i>=0) arr.splice(i,1); else { if(k==="ints"&&arr.length>=4) { toast(S.lang==="tr"?"En fazla 4":"Up to 4"); return; } arr.push(v);} render.keep=true; break; }
+    case "qnext": if(S.step<QN-1) S.step++; else S.screen="card"; break;
+    case "qback": if(S.screen==="card") S.screen="quiz"; else S.step--; break;
+    case "tab": S.tab=v; break;
+    case "tabgo": S.screen="main"; S.tab=v; break;
+    case "pass": S.passed.add(v); render.keep=true; break;
+    case "unpass": S.passed.clear(); break;
+    case "invite": {
+      S.requests[v]="pending"; toast(t("sent")+" ✓");
+      const f=fan(v);
+      setTimeout(()=>{ if(S.blocked.has(v)) return; S.requests[v]="accepted";
+        push(v,{kind:"sys",text:(S.lang==="tr"?"Sohbet açıldı · ":"Chat opened · ")+"🛡️"});
+        push(v,{from:v,text:reply(f,0)}); S.chats[v].unread=true;
+        if(S.screen==="main"){S.chatId=v; S.screen="match";} render();
+      },2200);
+      return; }
+    case "chat": S.chatId=v; S.crewId=null; S.screen="chat"; break;
+    case "crew": S.crewId=v; S.screen="crew"; break;
+    case "crewback": S.screen="main"; S.crewId=null; break;
+    case "join": S.joined.add(v); const c=byId(CREWS,v);
+      push(v,{kind:"sys",text:(S.lang==="tr"?`${m.nick} ekibe katıldı`:`${m.nick} joined the crew`)});
+      push(v,{kind:"meet",title:t("meetUnlocked"),text:L(c.meet)+" · "+L(c.spot)});
+      push(v,crewReply(c,0)); render(); toast(t("joined")+" 🎉"); return;
+    case "checkin": S.checkin[v]=true; toast(t("checkedIn")); return;
+    case "quick": sendMsg(t(v)); return;
+    case "report": S.sheet="report"; S.rsel=null; render.keep=true; break;
+    case "rsel": S.rsel=v; render.keep=true; break;
+    case "closesheet": if(e.target!==el && el.classList.contains("sheet-bg")) return; S.sheet=null; render.keep=true; break;
+    case "sendreport": {
+      S.sheet=null;
+      const who=S.screen==="chat"?fan(S.chatId).n:L(byId(CREWS,S.crewId).name);
+      S.reports.unshift({id:"r"+Date.now(),type:"userReport",who,text:t(S.rsel)});
+      if(S.screen==="chat"){S.blocked.add(S.chatId); S.screen="main"; S.tab="chats";}
+      toast(t("reported")); return; }
+    case "modok": S.modDone.add(v); render.keep=true; break;
+    case "retake": S.screen="quiz"; S.step=0; break;
+    case "deleteall": toast(t("deleted")); return;
+    case "restart": location.reload(); return;
+    case "noop": return;
+  }
+  render();
+});
+app.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.in){
+    const k=el.dataset.in;
+    if(k==="phone"){S.phone=el.value; document.getElementById("sendcode").disabled=!(S.phone.replace(/\D/g,"").length>=10&&S.age&&S.rules);}
+    if(k==="nick"){S.me.nick=el.value; document.getElementById("qnext").disabled=!quizCanNext();}
+  }
+  if(el.dataset.code!==undefined){
+    const i=+el.dataset.code; const d=el.value.replace(/\D/g,"");
+    if(d.length>1){ d.slice(0,4).split("").forEach((x,j)=>S.code[j]=x); render(); return; }
+    S.code[i]=d; el.value=d;
+    if(d&&i<3) app.querySelector(`[data-code="${i+1}"]`).focus();
+    document.getElementById("verify").disabled=!S.code.every(c=>/\d/.test(c));
+  }
+});
+app.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.in==="age"||el.dataset.in==="rules"){S[el.dataset.in]=el.checked; document.getElementById("sendcode").disabled=!(S.phone.replace(/\D/g,"").length>=10&&S.age&&S.rules);}
+});
+app.addEventListener("keydown",e=>{
+  if(e.target.dataset.code!==undefined && e.key==="Backspace" && !e.target.value){const i=+e.target.dataset.code; if(i>0){S.code[i-1]=""; const p=app.querySelector(`[data-code="${i-1}"]`); p.value=""; p.focus();}}
+});
+app.addEventListener("submit",e=>{
+  if(e.target.dataset.form==="send"){e.preventDefault(); const i=document.getElementById("msgin"); const v=i.value; i.value=""; sendMsg(v); setTimeout(()=>document.getElementById("msgin")?.focus(),0);}
+});
+document.documentElement.lang=S.lang;
+render();
+</script>
+</body>
+</html>
