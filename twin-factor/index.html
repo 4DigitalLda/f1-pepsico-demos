@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Twin Factor demo</title>
+<meta name="claude:search" content="A browser demo of a look-alike game: take or upload a selfie and on-device face recognition compares it with a set of reference driver photos, spins through the drivers and reveals the closest match with a twin score. It ends on a shareable portrait result card. Similar to celebrity look-alike filters and face-match apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07122b;--deep:#030a1c;--ink:#f3f6ff;--mut:#9fb0d6;--blue:#1d5cff;--red:#ff2a3d;--line:#1d2d55;--card:#0c1b3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;line-height:1.05;margin:0}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;min-height:48px;cursor:pointer;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button.red{background:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,label.btn:focus-within{outline:3px solid #8fb0ff;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,calc(50% - 600px));border-bottom:1px solid var(--line);background:var(--deep)}
+.logo{font-weight:900;font-stretch:125%;font-size:20px;letter-spacing:-.01em}
+.logo b{color:var(--red)}
+.brandslot{font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 56px}
+.screen{display:none}.screen.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px;align-items:center;min-height:min(78vh,720px)}
+.hero h1{font-size:clamp(40px,7vw,76px);font-weight:900}
+.hero h1 span{color:var(--red)}
+.hero p{color:var(--mut);font-size:18px;max-width:34em}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 14px}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut);max-width:36em}
+.consent input{width:22px;height:22px;margin-top:1px;accent-color:var(--blue);flex:none}
+.grid{position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#17306e,#050d24 70%);box-shadow:0 30px 80px #0008}
+.grid svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:13px;color:var(--mut)}
+.warn{background:#2a1220;border:1px solid #6b2236;color:#ffd5db;border-radius:14px;padding:12px 16px;font-size:14px;margin:14px 0}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.frame{position:relative;aspect-ratio:4/5;border-radius:24px;overflow:hidden;background:#000}
+.frame video,.frame img,.frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame video.mirror{transform:scaleX(-1)}
+.oval{position:absolute;left:18%;right:18%;top:12%;bottom:20%;border:3px dashed #ffffffaa;border-radius:50%;pointer-events:none}
+.scan{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#3d7bff,transparent);box-shadow:0 0 18px #3d7bff;top:0;animation:scan 1.3s linear infinite;display:none}
+.scanning .scan{display:block}
+@keyframes scan{to{top:100%}}
+.slot{border-radius:24px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.slot .face{aspect-ratio:1;max-height:min(44vh,400px);width:100%;display:grid;place-items:center;position:relative;overflow:hidden}
+.slot .face img{width:100%;height:100%;object-fit:cover}
+.slot .meta{padding:16px 20px 20px}
+.slot .meta h2{font-size:clamp(26px,4vw,40px);font-weight:900}
+.slot .meta p{margin:4px 0 0;color:var(--mut)}
+.slot.spin .face{filter:blur(1px)}
+.score{font-size:clamp(44px,7vw,72px);font-weight:900;font-stretch:120%;color:var(--red);line-height:1}
+.bars{display:grid;gap:8px;margin-top:16px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:10px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--blue)}
+.bar:first-child i b{background:var(--red)}
+.result{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:32px;align-items:start}
+.result img.card{width:100%;border-radius:18px;box-shadow:0 24px 60px #000a;display:block}
+.result h2{font-size:clamp(32px,5vw,52px);font-weight:900}
+.status{min-height:1.6em;color:var(--mut);margin:10px 0}
+.setup h2{font-size:clamp(30px,4vw,44px);font-weight:900}
+.drivers{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:20px 0}
+.drv{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.drv .row{display:flex;gap:12px;align-items:center}
+.drv .thumbs{display:flex;gap:6px;flex-wrap:wrap;min-height:44px}
+.drv .thumbs img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.drv h3{font-size:18px}
+.drv small{color:var(--mut)}
+.drv .acts{display:flex;gap:8px;flex-wrap:wrap}
+.drv button,.drv label.btn{padding:8px 14px;min-height:44px;font-size:14px}
+.av{width:52px;height:52px;flex:none;border-radius:50%}
+label.btn input{position:absolute;width:1px;height:1px;opacity:0}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center;color:var(--mut)}
+.drop.over{border-color:var(--blue);background:#0d2257}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:14px}
+summary{cursor:pointer;font-weight:700}
+footer{max-width:1240px;margin:0 auto;padding:18px 16px 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:820px){.hero,.stage,.result{grid-template-columns:minmax(0,1fr)}.hero{min-height:0}.grid{max-height:52vh;aspect-ratio:auto;height:52vh}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TWIN <b>FACTOR</b></div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span class="brandslot">Campaign brand area</span>
+    <button class="ghost" id="toSetup" style="padding:8px 14px;min-height:44px;font-size:14px">Driver set</button>
+  </div>
+</header>
+
+<main>
+<!-- START -->
+<section class="screen on" id="sStart">
+  <div class="hero">
+    <div>
+      <h1>Which F1 driver is your <span>twin</span>?</h1>
+      <p>Snap a selfie. Face recognition compares you with the driver line-up and reveals your closest match, with a twin score and a result card to share.</p>
+      <label class="consent"><input type="checkbox" id="consent"> <span>I agree my photo is analysed to find a match. In this demo it is processed only on this device and is never uploaded or stored.</span></label>
+      <div class="actions">
+        <button id="btnCam" disabled>Take a selfie</button>
+        <label class="btn ghost" id="lblUp" aria-disabled="true">Upload a photo<input type="file" id="fileUp" accept="image/*" disabled></label>
+      </div>
+      <div class="status" id="loadStatus">Loading face models…</div>
+      <div class="warn" id="noRefs" hidden>No driver reference photos are loaded yet, so there is nothing to match against. Open <b>Driver set</b> and add one or more photos per driver first.</div>
+    </div>
+    <div class="grid" aria-hidden="true">
+      <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+        <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#1d5cff"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs>
+        <path d="M-20 430 C 80 380, 120 470, 220 410 S 360 330, 430 380" stroke="url(#g)" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9"/>
+        <path d="M-20 460 C 80 410, 120 500, 220 440 S 360 360, 430 410" stroke="#ffffff22" stroke-width="2" fill="none"/>
+        <ellipse cx="135" cy="215" rx="72" ry="92" fill="none" stroke="#ffffffcc" stroke-width="2.5" stroke-dasharray="6 6"/>
+        <ellipse cx="265" cy="215" rx="72" ry="92" fill="none" stroke="#ff2a3d" stroke-width="2.5"/>
+        <g fill="#8fb0ff">
+          <circle cx="110" cy="200" r="3"/><circle cx="160" cy="200" r="3"/><circle cx="135" cy="235" r="3"/><circle cx="115" cy="262" r="3"/><circle cx="155" cy="262" r="3"/><circle cx="135" cy="150" r="3"/>
+        </g>
+        <g fill="#ff8a95">
+          <circle cx="240" cy="200" r="3"/><circle cx="290" cy="200" r="3"/><circle cx="265" cy="235" r="3"/><circle cx="245" cy="262" r="3"/><circle cx="285" cy="262" r="3"/><circle cx="265" cy="150" r="3"/>
+        </g>
+        <g stroke="#ffffff55" stroke-width="1.2" stroke-dasharray="3 5">
+          <line x1="110" y1="200" x2="240" y2="200"/><line x1="160" y1="200" x2="290" y2="200"/><line x1="135" y1="235" x2="265" y2="235"/><line x1="115" y1="262" x2="245" y2="262"/><line x1="155" y1="262" x2="285" y2="262"/>
+        </g>
+        <text x="200" y="352" text-anchor="middle" fill="#fff" font-family="Archivo" font-weight="900" font-size="54">87%</text>
+        <text x="200" y="378" text-anchor="middle" fill="#9fb0d6" font-family="Archivo" font-size="15">twin score</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- CAMERA -->
+<section class="screen" id="sCam">
+  <div class="stage">
+    <div class="frame"><video id="video" class="mirror" playsinline muted></video><div class="oval"></div></div>
+    <div>
+      <h2 style="font-size:clamp(30px,4vw,44px);font-weight:900">Line up your face</h2>
+      <p style="color:var(--mut)">Face the camera in good light, no sunglasses. Keep your face inside the oval.</p>
+      <div class="actions"><button class="red" id="btnSnap">Snap</button><button class="ghost" id="btnCamBack">Back</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ANALYSE + REVEAL -->
+<section class="screen" id="sReveal">
+  <div class="stage">
+    <div class="frame scanning" id="shotFrame"><canvas id="shot"></canvas><canvas id="overlay"></canvas><div class="scan"></div></div>
+    <div>
+      <div class="status" id="revealStatus">Mapping your face…</div>
+      <div class="slot" id="slot">
+        <div class="face" id="slotFace"><canvas id="morph" width="320" height="320" style="width:100%;height:100%;object-fit:cover"></canvas></div>
+        <div class="meta"><h2 id="slotName">?</h2><p id="slotTag">&nbsp;</p></div>
+      </div>
+      <div id="afterReveal" hidden>
+        <div style="display:flex;align-items:baseline;gap:12px;margin-top:16px"><div class="score" id="scoreBig">0%</div><div class="note">twin score</div></div>
+        <div class="bars" id="bars"></div>
+        <div class="actions"><button class="red" id="btnCard">Get my result card</button><button class="ghost" id="btnAgain1">Try again</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT CARD -->
+<section class="screen" id="sResult">
+  <div class="result">
+    <img class="card" id="cardImg" alt="Your Twin Factor result card">
+    <div>
+      <h2 id="resTitle">You and …</h2>
+      <p style="color:var(--mut)" id="resSub"></p>
+      <div class="actions">
+        <button id="btnShare" hidden>Share</button>
+        <button id="btnDl">Save image</button>
+        <button class="ghost" id="btnCopy">Copy caption</button>
+        <button class="ghost" id="btnAgain2">Try again</button>
+      </div>
+      <div class="status" id="resStatus"></div>
+      <p class="note">On a phone you can also press and hold the card to save it. In the campaign version this card would carry the brand lock-up, the competition hashtag and a link back to enter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section class="screen setup" id="sSetup">
+  <h2>Driver reference set</h2>
+  <p style="color:var(--mut);max-width:60em">Add one to five clear, front-facing photos per driver. Each photo is turned into a 128-number face signature on this device; only the signature and a small thumbnail are kept, in this browser. Use only photos you have the rights to show. For a public launch these should be licensed press photos.</p>
+  <div class="drop" id="drop">Drop several photos here at once. Files named after the driver (for example <code>hamilton-1.jpg</code>, <code>antonelli.png</code>) are sorted automatically.<br><label class="btn ghost" style="margin-top:12px">Choose files<input type="file" id="bulk" accept="image/*" multiple></label></div>
+  <div class="status" id="setupStatus"></div>
+  <div class="drivers" id="drivers"></div>
+  <div class="actions"><button id="btnSetupDone">Done</button><button class="ghost" id="btnClear">Clear all</button></div>
+  <details><summary>Move the set to another browser</summary>
+    <p class="note">Copy the set here and paste it into the same box on another device, then press Import.</p>
+    <textarea id="setJson" spellcheck="false" aria-label="Driver set as text"></textarea>
+    <div class="actions"><button class="ghost" id="btnExport">Copy set</button><button class="ghost" id="btnImport">Import</button></div>
+  </details>
+</section>
+</main>
+
+<footer>Pitch prototype. Face matching runs in the browser with an open-source face recognition model (face-api, MIT licence). No photo leaves the device. Driver placeholders are used where no reference photo is loaded.</footer>
+
+<script src="face-api.js"></script>
+<script>
+{
+const DRIVERS=[
+ {id:'antonelli',name:'Kimi Antonelli',tag:'The teenage prodigy',c:'#00c7b7',keys:['antonelli','kimi-a','andrea']},
+ {id:'hamilton',name:'Lewis Hamilton',tag:'Seven-time world champion',c:'#e8002d',keys:['hamilton','lewis']},
+ {id:'raikkonen',name:'Kimi Räikkönen',tag:'The Iceman',c:'#c9d2e3',keys:['raikkonen','räikkönen','iceman']},
+ {id:'leclerc',name:'Charles Leclerc',tag:'Il Predestinato',c:'#ff4b3a',keys:['leclerc','charles']},
+ {id:'verstappen',name:'Max Verstappen',tag:'Four-time world champion',c:'#3671c6',keys:['verstappen','max']},
+ {id:'norris',name:'Lando Norris',tag:'Papaya fan favourite',c:'#ff8000',keys:['norris','lando']},
+ {id:'russell',name:'George Russell',tag:'Mr Saturday',c:'#27f4d2',keys:['russell','george']},
+ {id:'alonso',name:'Fernando Alonso',tag:'El Plan',c:'#229971',keys:['alonso','fernando']}
+];
+const KEY='twinfactor.refs.v1';
+const $=i=>document.getElementById(i);
+const faceapi=window.faceapi;
+let refs={};      // id -> [{d:[128], t:dataURL}]
+let ready=false, stream=null, lastMatch=null, cardBlob=null, dl=null;
+const opts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.45});
+
+function load(){try{refs=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){refs={}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(refs))}catch(e){$('setupStatus').textContent='This browser would not keep the set (storage full or blocked). Use Copy set to keep it.'}}
+async function loadBaked(){ // optional refs.json shipped beside the page
+  if(Object.keys(refs).length) return;
+  try{const r=await fetch('refs.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&typeof j==='object'){refs=j;}}}catch(e){}
+}
+const withRefs=()=>DRIVERS.filter(d=>refs[d.id]&&refs[d.id].length);
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo({top:0})}
+function initials(n){return n.split(' ').map(w=>w[0]).join('').slice(0,2)}
+function placeholderSVG(d){
+  const i=initials(d.name);
+  return `<svg viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="${d.name} placeholder"><rect width="200" height="200" fill="#0a1736"/><path d="M40 128c0-52 28-84 66-84 34 0 58 26 58 64v26c0 8-6 14-14 14H62c-12 0-22-9-22-20z" fill="${d.c}"/><path d="M92 92h66v26H92c-8 0-13-6-13-13s5-13 13-13z" fill="#050d24"/><path d="M40 140h124" stroke="#fff6" stroke-width="3"/><text x="100" y="186" text-anchor="middle" fill="#fff" font-family="Archivo" font-weight="900" font-size="22">${i}</text></svg>`;
+}
+function faceHTML(d){const r=refs[d.id];return r&&r.length?`<img alt="${d.name}" src="${r[0].t}">`:placeholderSVG(d)}
+
+// ---------- image helpers
+function fileToImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Could not read that image'));im.src=u})}
+function toCanvas(src,max=900,mirror=false){
+  const w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height;
+  const k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');if(mirror){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(src,0,0,c.width,c.height);return c;
+}
+function cropFace(canvas,box,size=256){
+  const pad=.45,cx=box.x+box.width/2,cy=box.y+box.height/2-box.height*.06,s=Math.max(box.width,box.height)*(1+pad*2);
+  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,size,size);x.drawImage(canvas,cx-s/2,cy-s/2,s,s,0,0,size,size);return c;
+}
+function cropFaceL(canvas,r,size){ // crop + landmarks mapped into the crop
+  const box=r.detection.box,pad=.45,cx=box.x+box.width/2,cy=box.y+box.height/2-box.height*.06,s=Math.max(box.width,box.height)*(1+pad*2);
+  const c=cropFace(canvas,box,size),k=size/s,ox=cx-s/2,oy=cy-s/2;
+  return {c,p:r.landmarks.positions.map(q=>[+((q.x-ox)*k).toFixed(1),+((q.y-oy)*k).toFixed(1)])};
+}
+async function analyse(canvas){
+  let r=await faceapi.detectAllFaces(canvas,opts()).withFaceLandmarks().withFaceDescriptors();
+  if(!r.length) r=await faceapi.detectAllFaces(canvas,new faceapi.TinyFaceDetectorOptions({inputSize:608,scoreThreshold:.3})).withFaceLandmarks().withFaceDescriptors();
+  if(!r.length) return null;
+  r.sort((a,b)=>b.detection.box.area-a.detection.box.area);return r[0];
+}
+
+// ---------- matching
+function dist(a,b){let s=0;for(let i=0;i<128;i++){const t=a[i]-b[i];s+=t*t}return Math.sqrt(s)}
+// raw face distance ~0.35 (near-identical) .. ~0.9 (unrelated); shown on an event-friendly 55-98 scale
+function toScore(d){return Math.max(55,Math.min(98,Math.round(97-(d-.35)*60)))}
+function match(desc){
+  return withRefs().map(d=>{const ds=refs[d.id].map(r=>dist(desc,r.d)).sort((a,b)=>a-b);
+    const best=ds.length>1?(ds[0]*.6+ds[1]*.4):ds[0];return{d,dist:best,score:toScore(best)}})
+   .sort((a,b)=>a.dist-b.dist);
+}
+
+// ---------- start
+function refreshStart(){
+  const ok=ready&&$('consent').checked&&withRefs().length>=2;
+  $('btnCam').disabled=!ok;$('fileUp').disabled=!ok;$('lblUp').setAttribute('aria-disabled',String(!ok));$('lblUp').style.opacity=ok?1:.45;
+  $('noRefs').hidden=!ready||withRefs().length>=2;
+}
+$('consent').addEventListener('change',refreshStart);
+
+$('btnCam').addEventListener('click',async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1280}},audio:false});
+    $('video').srcObject=stream;await $('video').play();show('sCam');
+  }catch(e){
+    // camera blocked (e.g. inside an embedded viewer): fall back to the phone's own camera via the file picker
+    const f=$('fileUp');f.setAttribute('capture','user');f.click();setTimeout(()=>f.removeAttribute('capture'),1000);
+  }
+});
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+$('btnCamBack').addEventListener('click',()=>{stopCam();show('sStart')});
+$('btnSnap').addEventListener('click',()=>{const c=toCanvas($('video'),900,true);stopCam();run(c)});
+$('fileUp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{run(toCanvas(await fileToImg(f)))}catch(err){$('loadStatus').textContent=err.message}});
+
+// ---------- reveal
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const MS=320;
+function setLabel(d,full){$('slotName').textContent=d?d.name:'You';$('slotTag').textContent=d?(full?d.tag:'…'):'Scanning the grid'}
+// --- face morph: Delaunay triangulation over 68 landmarks + frame border, per-triangle affine warp, cross-dissolve
+const BORDER=[[0,0],[MS/2,0],[MS,0],[MS,MS/2],[MS,MS],[MS/2,MS],[0,MS],[0,MS/2]];
+function delaunay(P){
+  const big=1e5,pts=P.concat([[-big,-big],[big,-big],[0,big]]),n=P.length;let tris=[[n,n+1,n+2]];
+  const cc=t=>{const[a,b,c]=t.map(i=>pts[i]),d=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]));
+    const ux=((a[0]**2+a[1]**2)*(b[1]-c[1])+(b[0]**2+b[1]**2)*(c[1]-a[1])+(c[0]**2+c[1]**2)*(a[1]-b[1]))/d,
+          uy=((a[0]**2+a[1]**2)*(c[0]-b[0])+(b[0]**2+b[1]**2)*(a[0]-c[0])+(c[0]**2+c[1]**2)*(b[0]-a[0]))/d;
+    return[ux,uy,(a[0]-ux)**2+(a[1]-uy)**2]};
+  for(let i=0;i<n;i++){const[px,py]=pts[i],bad=[],keep=[];
+    for(const t of tris){const[ux,uy,r2]=cc(t);((px-ux)**2+(py-uy)**2<r2?bad:keep).push(t)}
+    const edges=[];for(const t of bad)for(const e of[[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){const k=edges.findIndex(f=>f[0]===e[1]&&f[1]===e[0]||f[0]===e[0]&&f[1]===e[1]);k>=0?edges.splice(k,1):edges.push(e)}
+    tris=keep.concat(edges.map(e=>[e[0],e[1],i]))}
+  return tris.filter(t=>t.every(i=>i<n));
+}
+function affine(s,d){const[[x0,y0],[x1,y1],[x2,y2]]=s,D=x0*(y1-y2)+x1*(y2-y0)+x2*(y0-y1);
+  const f=(u0,u1,u2)=>[(u0*(y1-y2)+u1*(y2-y0)+u2*(y0-y1))/D,(u0*(x2-x1)+u1*(x0-x2)+u2*(x1-x0))/D,(u0*(x1*y2-x2*y1)+u1*(x2*y0-x0*y2)+u2*(x0*y1-x1*y0))/D];
+  const[a,c,e]=f(d[0][0],d[1][0],d[2][0]),[b,dd,ff]=f(d[0][1],d[1][1],d[2][1]);return[a,b,c,dd,e,ff]}
+function warp(ctx,img,src,dst,tris){
+  ctx.clearRect(0,0,MS,MS);
+  for(const t of tris){const S=t.map(i=>src[i]),D=t.map(i=>dst[i]),gx=(D[0][0]+D[1][0]+D[2][0])/3,gy=(D[0][1]+D[1][1]+D[2][1])/3;
+    ctx.save();ctx.beginPath();D.forEach(([x,y],j)=>{const dx=x-gx,dy=y-gy,l=Math.hypot(dx,dy)||1,X=x+dx/l*.8,Y=y+dy/l*.8;j?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.closePath();ctx.clip();
+    ctx.setTransform(...affine(S,D));ctx.drawImage(img,0,0,MS,MS);ctx.restore()}
+}
+const oa=document.createElement('canvas'),ob=document.createElement('canvas');oa.width=oa.height=ob.width=ob.height=MS;
+function morphFrame(A,B,t,tris){
+  const out=$('morph').getContext('2d'),P=A.p.map((q,i)=>[q[0]+(B.p[i][0]-q[0])*t,q[1]+(B.p[i][1]-q[1])*t]);
+  if(A.p.length===B.p.length&&A.warp&&B.warp){warp(oa.getContext('2d'),A.img,A.p,P,tris);warp(ob.getContext('2d'),B.img,B.p,P,tris)}
+  else{const x=oa.getContext('2d');x.clearRect(0,0,MS,MS);x.drawImage(A.img,0,0,MS,MS);const y=ob.getContext('2d');y.clearRect(0,0,MS,MS);y.drawImage(B.img,0,0,MS,MS)}
+  out.globalAlpha=1;out.clearRect(0,0,MS,MS);out.drawImage(oa,0,0);out.globalAlpha=t;out.drawImage(ob,0,0);out.globalAlpha=1;
+}
+async function faceNode(d){ // morph keyframe for a driver
+  const r=refs[d.id].find(x=>x.m&&x.p)||refs[d.id][0];
+  const img=await loadImg(r.m||r.t);if(!img)return null;
+  return{d,img,p:r.p?r.p.concat(BORDER):BORDER.slice(),warp:!!r.p};
+}
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+async function animate(A,B,ms,tris,onHalf){
+  return new Promise(res=>{const t0=performance.now();let half=false;
+    const step=now=>{const t=Math.min(1,(now-t0)/ms),e=ease(t);morphFrame(A,B,e,tris);if(!half&&e>=.5){half=true;onHalf&&onHalf()}t<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)})
+}
+async function run(canvas){
+  show('sReveal');$('afterReveal').hidden=true;$('shotFrame').classList.add('scanning');
+  $('morph').getContext('2d').clearRect(0,0,MS,MS);setLabel(null);
+  const shot=$('shot'),ov=$('overlay');shot.width=ov.width=canvas.width;shot.height=ov.height=canvas.height;
+  shot.getContext('2d').drawImage(canvas,0,0);const ox=ov.getContext('2d');ox.clearRect(0,0,ov.width,ov.height);
+  $('revealStatus').textContent='Mapping your face…';
+  const t0=performance.now();const r=await analyse(canvas);
+  if(!r){$('shotFrame').classList.remove('scanning');$('revealStatus').textContent='No face found. Try a brighter, front-facing photo.';$('afterReveal').hidden=false;$('scoreBig').textContent='–';$('bars').innerHTML='';$('btnCard').hidden=true;return}
+  $('btnCard').hidden=false;
+  const pts=r.landmarks.positions;ox.fillStyle='#8fb0ff';
+  const rad=Math.max(2,canvas.width/260);
+  for(let i=0;i<pts.length;i++){ox.beginPath();ox.arc(pts[i].x,pts[i].y,rad,0,7);ox.fill();if(i%6===0)await sleep(18)}
+  const b=r.detection.box;
+  // blinking landmark dots: each twinkles on its own phase until the reveal ends
+  const phase=pts.map(()=>Math.random()*6.3),speed=pts.map(()=>3+Math.random()*5);let blinking=true;
+  const blink=now=>{if(!blinking)return;const t=now/1000;ox.clearRect(0,0,ov.width,ov.height);
+    ox.strokeStyle='#ff2a3d';ox.lineWidth=Math.max(2,canvas.width/300);ox.strokeRect(b.x,b.y,b.width,b.height);
+    pts.forEach((q,i)=>{const a=.15+.85*Math.abs(Math.sin(t*speed[i]+phase[i]));ox.globalAlpha=a;ox.shadowColor='#8fb0ff';ox.shadowBlur=rad*4*a;
+      ox.fillStyle=a>.9?'#ffffff':'#8fb0ff';ox.beginPath();ox.arc(q.x,q.y,rad*(.8+.6*a),0,7);ox.fill()});
+    ox.globalAlpha=1;ox.shadowBlur=0;requestAnimationFrame(blink)};
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(blink);
+  else{ox.strokeStyle='#ff2a3d';ox.lineWidth=Math.max(2,canvas.width/300);ox.strokeRect(b.x,b.y,b.width,b.height)}
+  const ranked=match(r.descriptor);const top=ranked[0];
+  // keyframes: you -> least similar of the top 4 -> ... -> closest match
+  const me=cropFaceL(canvas,r,MS),you={d:null,img:me.c,p:me.p.concat(BORDER),warp:true};
+  $('morph').getContext('2d').drawImage(me.c,0,0,MS,MS);
+  const chain=[you];for(const m of ranked.slice(0,4).reverse()){const n=await faceNode(m.d);if(n)chain.push(n)}
+  const wait=1200-(performance.now()-t0);if(wait>0)await sleep(wait);
+  $('shotFrame').classList.remove('scanning');
+  const tris=delaunay(you.p);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('revealStatus').textContent='Morphing through the grid…';
+  if(!reduce){for(let k=1;k<chain.length;k++){const last=k===chain.length-1,B=chain[k];
+      await animate(chain[k-1],B,last?1700:950,tris,()=>setLabel(B.d,false));if(!last)await sleep(120)}}
+  else morphFrame(chain[chain.length-1],chain[chain.length-1],1,tris);
+  setLabel(top.d,true);blinking=false;
+  ox.clearRect(0,0,ov.width,ov.height);ox.fillStyle='#8fb0ff';pts.forEach(q=>{ox.beginPath();ox.arc(q.x,q.y,rad,0,7);ox.fill()});
+  ox.strokeStyle='#ff2a3d';ox.lineWidth=Math.max(2,canvas.width/300);ox.strokeRect(b.x,b.y,b.width,b.height);
+  $('revealStatus').textContent='Your F1 twin is…';
+  $('afterReveal').hidden=false;
+  for(let v=0;v<=top.score;v+=Math.max(1,Math.round(top.score/30))){$('scoreBig').textContent=v+'%';await sleep(reduce?0:20)}
+  $('scoreBig').textContent=top.score+'%';
+  $('bars').innerHTML=ranked.slice(0,4).map(m=>`<div class="bar"><span>${m.d.name}</span><i><b style="width:${m.score}%"></b></i><span>${m.score}%</span></div>`).join('');
+  lastMatch={top,ranked,userFace:cropFace(canvas,b,720),you,matchNode:chain[chain.length-1],tris};
+}
+$('btnAgain1').addEventListener('click',()=>show('sStart'));
+$('btnAgain2').addEventListener('click',()=>show('sStart'));
+
+// ---------- result card 1080x1350
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function circle(x,img,cx,cy,r,ring){x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.closePath();x.clip();x.drawImage(img,cx-r,cy-r,r*2,r*2);x.restore();x.lineWidth=10;x.strokeStyle=ring;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()}
+async function makeCard(){
+  const {top,userFace}=lastMatch,d=top.d;const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  await document.fonts.ready;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1f52');g.addColorStop(1,'#030a1c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  // speed lines
+  x.strokeStyle='#ffffff10';x.lineWidth=2;for(let k=0;k<18;k++){x.beginPath();x.moveTo(-50,180+k*70);x.lineTo(W+50,80+k*70);x.stroke()}
+  const sw=x.createLinearGradient(0,0,W,0);sw.addColorStop(0,'#1d5cff');sw.addColorStop(1,'#ff2a3d');x.strokeStyle=sw;x.lineWidth=18;x.lineCap='round';
+  x.beginPath();x.moveTo(-20,1130);x.bezierCurveTo(250,1040,420,1200,640,1100);x.bezierCurveTo(820,1020,980,1060,1100,1010);x.stroke();
+  x.fillStyle='#fff';x.font='900 64px Archivo';x.textAlign='left';x.fillText('TWIN',70,130);x.fillStyle='#ff2a3d';x.fillText('FACTOR',70+x.measureText('TWIN ').width,130);
+  x.fillStyle='#9fb0d6';x.font='500 30px Archivo';x.fillText('Which F1 driver are you?',72,180);
+  // faces
+  circle(x,userFace,300,520,210,'#ffffff');
+  let dimg=null;if(refs[d.id]&&refs[d.id].length)dimg=await loadImg(refs[d.id][0].t);
+  if(!dimg){const svg=placeholderSVG(d);dimg=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg))}
+  circle(x,dimg,780,520,210,'#ff2a3d');
+  // twin blend: halfway morph between you and your match, in the overlap
+  morphFrame(lastMatch.you,lastMatch.matchNode,.5,lastMatch.tris);const bl=document.createElement('canvas');bl.width=bl.height=MS;bl.getContext('2d').drawImage($('morph'),0,0);
+  morphFrame(lastMatch.you,lastMatch.matchNode,1,lastMatch.tris);
+  const rg=x.createLinearGradient(400,0,680,0);rg.addColorStop(0,'#ffffff');rg.addColorStop(1,'#ff2a3d');
+  circle(x,bl,540,560,135,rg);x.fillStyle='#ff2a3d';x.beginPath();x.roundRect(445,680,190,44,22);x.fill();
+  x.fillStyle='#fff';x.font='800 24px Archivo';x.textAlign='center';x.fillText('TWIN BLEND',540,710);
+  x.font='600 30px Archivo';x.fillStyle='#9fb0d6';x.fillText('YOU',230,790);x.fillText(d.name.toUpperCase(),850,790);
+  x.fillStyle='#fff';x.font='900 210px Archivo';x.fillText(top.score+'%',540,1000);
+  x.fillStyle='#9fb0d6';x.font='600 36px Archivo';x.fillText('twin score with '+d.name,540,1060);
+  x.fillStyle='#ffffff';x.font='800 34px Archivo';x.textAlign='left';x.fillText('#TwinFactor',70,1270);
+  x.textAlign='right';x.strokeStyle='#ffffff55';x.lineWidth=2;x.setLineDash([8,8]);x.strokeRect(W-370,1218,300,74);x.setLineDash([]);x.fillStyle='#9fb0d6';x.font='500 24px Archivo';x.fillText('campaign brand area',W-100,1264);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.9));
+}
+$('btnCard').addEventListener('click',async()=>{
+  if(!lastMatch)return;$('btnCard').disabled=true;
+  cardBlob=await makeCard();$('btnCard').disabled=false;
+  const u=URL.createObjectURL(cardBlob);$('cardImg').src=u;
+  const d=lastMatch.top.d;$('resTitle').textContent=`You and ${d.name}: ${lastMatch.top.score}% twins`;
+  $('resSub').textContent=`Your closest match from the ${withRefs().length} drivers in the set. Runner-up: ${lastMatch.ranked[1]?lastMatch.ranked[1].d.name:'–'}.`;
+  const f=new File([cardBlob],'twin-factor.jpg',{type:'image/jpeg'});
+  $('btnShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+  $('resStatus').textContent='';show('sResult');
+});
+const caption=()=>lastMatch?`I'm a ${lastMatch.top.score}% twin of ${lastMatch.top.d.name}! Which F1 driver are you? #TwinFactor`:'';
+$('btnShare').addEventListener('click',async()=>{try{await navigator.share({files:[new File([cardBlob],'twin-factor.jpg',{type:'image/jpeg'})],text:caption()})}catch(e){}});
+$('btnDl').addEventListener('click',async()=>{
+  if(!cardBlob)return;
+  if(dl){try{await dl.save({filename:'twin-factor.jpg',data:cardBlob});$('resStatus').textContent='Saved.';}catch(e){$('resStatus').textContent=e&&e.code==='declined'?'Not saved.':'Saving is not available here. Press and hold the card to save it.'}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(cardBlob);a.download='twin-factor.jpg';document.body.appendChild(a);a.click();a.remove();
+  $('resStatus').textContent='If nothing downloaded, press and hold (or right-click) the card to save it.';
+});
+$('btnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(caption());$('resStatus').textContent='Caption copied.'}catch(e){$('resStatus').textContent=caption()}});
+
+// ---------- setup
+function renderSetup(){
+  $('drivers').innerHTML=DRIVERS.map(d=>{const r=refs[d.id]||[];return `<div class="drv"><div class="row"><div class="av" style="background:${d.c}"></div><div><h3>${d.name}</h3><small>${r.length?r.length+' photo'+(r.length>1?'s':''):'No photo yet (placeholder)'}</small></div></div>
+   <div class="thumbs">${r.map(x=>`<img alt="" src="${x.t}">`).join('')}</div>
+   <div class="acts"><label class="btn ghost">Add photo<input type="file" accept="image/*" multiple data-id="${d.id}"></label>${r.length?`<button class="ghost" data-clear="${d.id}">Remove</button>`:''}</div></div>`}).join('');
+  $('setJson').value='';
+}
+async function addRef(id,file){
+  const im=await fileToImg(file);const c=toCanvas(im,900);const r=await analyse(c);
+  if(!r) return false;
+  const t=cropFace(c,r.detection.box,192).toDataURL('image/jpeg',.82);
+  const m=cropFaceL(c,r,MS);
+  (refs[id]=refs[id]||[]).push({d:Array.from(r.descriptor).map(v=>+v.toFixed(5)),t,m:m.c.toDataURL('image/jpeg',.8),p:m.p});
+  if(refs[id].length>5)refs[id].shift();return true;
+}
+function guess(name){const n=name.toLowerCase();const d=DRIVERS.find(d=>d.keys.some(k=>n.includes(k)));return d&&d.id}
+async function addFiles(files,forced){
+  if(!ready){$('setupStatus').textContent='Models are still loading…';return}
+  let ok=0,miss=[],noface=[];
+  for(const f of files){const id=forced||guess(f.name);if(!id){miss.push(f.name);continue}
+    $('setupStatus').textContent=`Reading ${f.name}…`;
+    try{(await addRef(id,f))?ok++:noface.push(f.name)}catch(e){noface.push(f.name)}}
+  save();renderSetup();refreshStart();
+  $('setupStatus').textContent=`${ok} photo${ok===1?'':'s'} added.`+(noface.length?` No face found in: ${noface.join(', ')}.`:'')+(miss.length?` Could not tell which driver: ${miss.join(', ')} (use the Add photo button on the right driver).`:'');
+}
+$('drivers').addEventListener('change',e=>{const id=e.target.dataset.id;if(id&&e.target.files.length)addFiles([...e.target.files],id)});
+$('drivers').addEventListener('click',e=>{const id=e.target.dataset.clear;if(id){delete refs[id];save();renderSetup();refreshStart()}});
+$('bulk').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'))));
+$('btnClear').addEventListener('click',()=>{if($('btnClear').dataset.arm){refs={};save();renderSetup();refreshStart();$('btnClear').textContent='Clear all';delete $('btnClear').dataset.arm}else{$('btnClear').dataset.arm=1;$('btnClear').textContent='Press again to clear'}});
+$('btnExport').addEventListener('click',async()=>{const s=JSON.stringify(refs);$('setJson').value=s;try{await navigator.clipboard.writeText(s);$('setupStatus').textContent='Set copied.'}catch(e){$('setJson').select();$('setupStatus').textContent='Select the text in the box and copy it.'}});
+$('btnImport').addEventListener('click',()=>{try{const j=JSON.parse($('setJson').value);if(!j||typeof j!=='object')throw 0;for(const k in j)if(!DRIVERS.some(d=>d.id===k)||!Array.isArray(j[k]))throw 0;refs=j;save();renderSetup();refreshStart();$('setupStatus').textContent='Set imported.'}catch(e){$('setupStatus').textContent='That text is not a driver set.'}});
+$('toSetup').addEventListener('click',()=>{stopCam();renderSetup();show('sSetup')});
+$('btnSetupDone').addEventListener('click',()=>{show('sStart');refreshStart()});
+
+// ---------- boot
+(async()=>{
+  load();await loadBaked();
+  try{
+    await faceapi.tf.setBackend('webgl').catch(()=>{});await faceapi.tf.ready();
+    let got=0;const total=9.3e6;
+    async function net(n,name){ // weights ship as base64 text beside the page
+      const [spec,txt]=await Promise.all([fetch('models/'+name+'.json').then(r=>r.json()),fetch('models/'+name+'.b64.txt').then(async r=>{const rd=r.body.getReader(),parts=[];for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('loadStatus').textContent=`Loading face models… ${Math.min(99,Math.round(got/total*100))}%`}return new TextDecoder().decode(await new Blob(parts).arrayBuffer())})]);
+      const bin=Uint8Array.from(atob(txt),c=>c.charCodeAt(0));
+      n.loadFromWeightMap(faceapi.tf.io.decodeWeights(bin.buffer,spec));
+    }
+    await Promise.all([net(faceapi.nets.tinyFaceDetector,'tiny_face_detector_model'),net(faceapi.nets.faceLandmark68Net,'face_landmark_68_model'),net(faceapi.nets.faceRecognitionNet,'face_recognition_model')]);
+    ready=true;$('loadStatus').textContent=`Ready. ${withRefs().length} of ${DRIVERS.length} drivers have reference photos.`;
+  }catch(e){$('loadStatus').textContent='The face models did not load: '+(e&&e.message||e)}
+  refreshStart();
+  window.__tf={refs:()=>refs,match,DRIVERS};
+})();
+window.claude?.use?.('downloads').then(n=>{dl=n}).catch(()=>{});
+}
+</script>
+</body>
+</html>
