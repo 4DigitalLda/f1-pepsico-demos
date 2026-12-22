@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#050d24">
+<title>Meet Kimi · F1 x PepsiCo Türkiye</title>
+<link rel="icon" href="kimi-avatar.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#050d24;--ink:#0b1430;--mute:#5d6987;--teal:#00d2be;--blue:#1f5bff;--red:#e4002b;--bubble:rgba(255,255,255,.93);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:#fff;font:16px/1.45 "Titillium Web",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+button{font:inherit}
+.app{position:relative;height:100dvh;max-width:560px;margin:0 auto;overflow:hidden;isolation:isolate}
+@media(min-width:561px){body{background:#02060f}.app{box-shadow:0 0 0 1px var(--line)}}
+
+/* themed background: Kimi portrait + team colours + F1 icon pattern */
+.bg{position:absolute;inset:0;z-index:-1;background:var(--navy)}
+.bg .photo{position:absolute;inset:0;background:url(kimi.jpg) center 18%/cover no-repeat;filter:saturate(1.05) blur(2px);opacity:.55;transform:scale(1.1)}
+.bg .shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(5,13,36,.25) 0%,rgba(5,13,36,.55) 40%,rgba(5,13,36,.92) 75%,var(--navy) 100%),
+  radial-gradient(90% 55% at 100% 0%,rgba(0,210,190,.35),transparent 60%),
+  radial-gradient(80% 45% at 0% 100%,rgba(228,0,43,.25),transparent 60%)}
+.bg .pat{position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 52c0-16 10-26 24-26 12 0 20 9 20 22v8c0 3-2 5-5 5H27c-4 0-7-3-7-7z M34 40h28v9H34'/%3E%3Ccircle cx='132' cy='40' r='18'/%3E%3Ccircle cx='132' cy='40' r='6'/%3E%3Cpath d='M114 40h12M138 40h12M132 22v12'/%3E%3Cpath d='M30 110v40M30 110h30l-6 9 6 9H30M40 110v18M50 110v18M30 119h30'/%3E%3Ctext x='112' y='150' font-family='Arial' font-style='italic' font-weight='900' font-size='38' fill='%23fff' stroke='none'%3E12%3C/text%3E%3Cpath d='M86 92l6 6 12-12'/%3E%3C/svg%3E");background-size:180px}
+.app.cam .bg .photo,.app.cam .bg .pat{opacity:0}
+
+/* top bar */
+.top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:flex-start;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 14px 0}
+.logo{display:flex;flex-direction:column;line-height:1;padding:7px 10px;border:1.5px solid rgba(255,255,255,.8);border-radius:4px;background:rgba(5,13,36,.35);backdrop-filter:blur(6px)}
+.logo b{font-weight:900;font-size:17px;letter-spacing:.2px}
+.logo b i{font-style:normal;color:var(--teal)}
+.logo small{font-size:11px;font-weight:600;opacity:.85;margin-top:3px}
+.right{display:flex;gap:8px;align-items:center}
+.off{display:none;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(255,184,0,.18);color:#ffcf4d}
+.app.offline .off{display:inline-block}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(5,13,36,.45);backdrop-filter:blur(6px)}
+.lang button{all:unset;cursor:pointer;padding:8px 11px;font-size:13px;font-weight:700;color:#c8d2ee}
+.lang button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.lang button:focus-visible{outline:2px solid var(--teal)}
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+
+/* start */
+#sStart{justify-content:flex-end;padding:0 22px calc(26px + env(safe-area-inset-bottom));text-align:center;align-items:center}
+.ring{width:132px;height:132px;border-radius:50%;padding:4px;background:conic-gradient(from 210deg,var(--teal),var(--blue),var(--red),var(--teal));box-shadow:0 10px 40px rgba(0,210,190,.35);margin-bottom:16px}
+.ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--navy);display:block}
+.kicker{display:inline-block;font-weight:700;font-size:13px;color:var(--teal);background:rgba(0,210,190,.14);padding:4px 12px;border-radius:999px}
+#sStart h1{font-size:46px;line-height:1;margin:12px 0 6px;font-weight:900}
+#sStart h1 em{font-style:italic;color:var(--teal)}
+#sStart p{margin:0 0 22px;color:#d4dcf3;max-width:30em}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:380px;min-height:56px;border:0;border-radius:16px;background:var(--red);color:#fff;font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 10px 30px rgba(228,0,43,.4)}
+.cta:focus-visible,.ghost:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ghost{all:unset;cursor:pointer;margin-top:14px;font-weight:600;color:#d4dcf3;text-decoration:underline;text-underline-offset:3px;padding:8px}
+.tiny{font-size:12px;color:#8e9bc0;margin-top:10px}
+#modelStatus{min-height:18px}
+
+/* camera */
+#sCam{background:#000}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#video.mirror{transform:scaleX(-1)}
+.reticle{position:absolute;left:50%;top:44%;width:min(72vw,320px);aspect-ratio:3/4;transform:translate(-50%,-50%);border-radius:48% 48% 44% 44%;box-shadow:0 0 0 2000px rgba(5,13,36,.55);border:3px dashed rgba(255,255,255,.85);transition:border-color .2s}
+.reticle.face{border-style:solid;border-color:#fff}
+.reticle.no{border-color:#ffb800}
+.reticle.yes{border-color:var(--teal);border-style:solid;box-shadow:0 0 0 2000px rgba(5,13,36,.55),0 0 40px rgba(0,210,190,.9)}
+.scanline{position:absolute;left:8%;right:8%;height:3px;top:10%;background:linear-gradient(90deg,transparent,var(--teal),transparent);animation:scan 1.8s ease-in-out infinite alternate;border-radius:3px}
+.reticle.yes .scanline{display:none}
+@keyframes scan{to{top:88%}}
+.camtop{position:absolute;top:calc(70px + env(safe-area-inset-top));left:0;right:0;text-align:center;padding:0 20px}
+.camtop h2{margin:0;font-size:26px;line-height:1.1}
+.camtop p{margin:6px 0 0;color:#d4dcf3}
+.cambar{position:absolute;left:0;right:0;bottom:0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(0deg,rgba(5,13,36,.95),transparent)}
+#scanMsg{font-weight:700;font-size:17px;min-height:26px;text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pill{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:10px 16px;font-weight:600;min-height:44px;backdrop-filter:blur(6px)}
+.pill:focus-visible{outline:2px solid var(--teal)}
+.ok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .25s}
+.ok.on{opacity:1}
+.ok div{background:rgba(5,13,36,.85);border:2px solid var(--teal);border-radius:20px;padding:18px 26px;text-align:center;font-weight:900;font-size:24px}
+.ok small{display:block;font-weight:600;font-size:15px;color:var(--teal)}
+
+/* chat */
+#sChat{padding-top:calc(64px + env(safe-area-inset-top))}
+.head{display:flex;flex-direction:column;align-items:center;padding:4px 0 8px}
+.head img{width:78px;height:78px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.head b{margin-top:6px;font-size:17px;line-height:1.1}
+.head small{color:#c8d2ee;font-size:13px;display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:#2fe07a;box-shadow:0 0 8px #2fe07a}
+#log{flex:1;overflow-y:auto;padding:8px 12px 10px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px);mask-image:linear-gradient(180deg,transparent 0,#000 18px)}
+.m{display:flex;gap:8px;align-items:flex-end;max-width:88%;animation:pop .2s ease-out}
+.m.k{align-self:flex-start}
+.m.u{align-self:flex-end;flex-direction:row-reverse}
+.m img{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+.b{padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.m.k .b{background:var(--bubble);color:var(--ink);border-bottom-left-radius:5px}
+.m.u .b{background:var(--blue);color:#fff;border-bottom-right-radius:5px}
+.m.err .b{background:#ffe3e8}
+.typing{display:inline-flex;gap:4px;padding:5px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 12px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(5,13,36,.55);color:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px;backdrop-filter:blur(6px)}
+.chips button:focus-visible{outline:2px solid var(--teal)}
+.compose{padding:0 12px calc(6px + env(safe-area-inset-bottom))}
+form{display:flex;align-items:flex-end;gap:6px;background:#fff;border-radius:14px;padding:5px 5px 5px 14px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);font:16px/1.4 "Titillium Web",sans-serif;padding:9px 0;max-height:120px;outline:none}
+textarea::placeholder{color:#7b86a3}
+form:focus-within{outline:2px solid var(--teal)}
+#send{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--navy);cursor:pointer;display:grid;place-items:center}
+#send:disabled{opacity:.35}
+#send:focus-visible{outline:2px solid var(--blue)}
+.legal{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 4px 2px;font-size:12px;color:#9aa7cb}
+.legal button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px;color:#e6ebfa;font-size:13px;padding:4px 0}
+.legal button:focus-visible{outline:2px solid var(--teal)}
+
+/* terms dialog */
+.dlg{position:absolute;inset:0;z-index:20;display:none;align-items:flex-end;background:rgba(2,6,15,.6)}
+.dlg.on{display:flex}
+.dlg .card{background:#fff;color:var(--ink);width:100%;max-height:80%;overflow:auto;border-radius:20px 20px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+.dlg h3{margin:0 0 8px;font-size:22px}
+.dlg p,.dlg li{color:#36405c;font-size:15px}
+.dlg .cta{margin-top:10px;max-width:none;min-height:48px;font-size:16px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="bg" aria-hidden="true"><div class="photo"></div><div class="shade"></div><div class="pat"></div></div>
+
+  <div class="top">
+    <div class="logo" aria-label="F1 x PepsiCo Türkiye"><b>F1 <i>×</i> PepsiCo</b><small>Türkiye 2027</small></div>
+    <div class="right">
+      <span class="off" id="offTag">Offline demo</span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" id="l-en" aria-pressed="true">EN</button>
+        <button type="button" id="l-tr" aria-pressed="false">TR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. start -->
+  <section class="screen on" id="sStart">
+    <div class="ring"><img src="kimi.jpg" alt=""></div>
+    <span class="kicker" id="tKicker">2026 F1 World Champion · #12</span>
+    <h1 id="tTitle">Meet <em>Kimi</em></h1>
+    <p id="tLead">Point your camera at Kimi's face on any poster, can or screen to unlock a chat with his AI twin.</p>
+    <button class="cta" id="btnScan" type="button">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="11" r="3"/><path d="M7.5 17c1-1.8 2.6-2.6 4.5-2.6s3.5.8 4.5 2.6"/></svg>
+      <span id="tScan">Scan Kimi's face</span>
+    </button>
+    <button class="ghost" id="btnSkip" type="button">No camera? Start chatting</button>
+    <div class="tiny" id="modelStatus"></div>
+  </section>
+
+  <!-- 2. camera -->
+  <section class="screen" id="sCam" aria-label="Camera">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="reticle" id="reticle"><div class="scanline"></div></div>
+    <div class="camtop"><h2 id="tFind">Find Kimi</h2><p id="tFindSub">Fit his face inside the frame</p></div>
+    <div class="ok" id="okBox"><div><span id="tFound">Kimi found!</span><small id="tFoundSub">Starting your chat…</small></div></div>
+    <div class="cambar">
+      <div id="scanMsg" role="status" aria-live="polite"></div>
+      <div class="row">
+        <button class="pill" id="btnFlip" type="button">↺ <span id="tFlip">Switch camera</span></button>
+        <label class="pill" for="file"><span id="tPhoto">Use a photo</span></label>
+        <input type="file" id="file" accept="image/*" hidden>
+        <button class="pill" id="btnCancel" type="button"><span id="tBack">Back</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. chat -->
+  <section class="screen" id="sChat">
+    <div class="head">
+      <img src="kimi-avatar.jpg" alt="">
+      <b>Kimi Antonelli</b>
+      <small><span class="dot"></span><span id="tSub">AI chat · Mercedes #12</span></small>
+    </div>
+    <main id="log" aria-live="polite"></main>
+    <div class="chips" id="chips"></div>
+    <div class="compose">
+      <form id="f">
+        <label for="q" style="position:absolute;left:-9999px" id="tMsgLabel">Message</label>
+        <textarea id="q" rows="1" maxlength="500" placeholder="Ask your questions here…" autocomplete="off"></textarea>
+        <button id="send" type="submit" aria-label="Send">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+        </button>
+      </form>
+      <div class="legal"><span id="tAi">AI character. Not the real Kimi.</span><button type="button" id="btnTerms"><span id="tTerms">Terms and Conditions</span></button></div>
+    </div>
+  </section>
+
+  <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="tTermsH">
+    <div class="card">
+      <h3 id="tTermsH">Terms and Conditions</h3>
+      <div id="tTermsBody"></div>
+      <button class="cta" id="btnTermsOk" type="button"><span id="tOk">OK</span></button>
+    </div>
+  </div>
+</div>
+
+<script src="../twin-factor/face-api.js"></script>
+<script>
+{
+// ============================ CONFIG ======================================
+const CONFIG = {
+  // URL of the deployed chat Worker (see kimi-chatbot README). Empty = offline demo answers.
+  API_URL: "",
+  MATCH_DISTANCE: 0.55,   // face distance to Kimi's reference that counts as "Kimi" (lower = stricter)
+  MATCH_FRAMES: 2,        // consecutive frames needed before the chat unlocks
+  MODELS: "../twin-factor/models/",
+};
+const urlApi = new URLSearchParams(location.search).get("api");
+if (urlApi && /^(https:\/\/|http:\/\/localhost[:/])/.test(urlApi)) CONFIG.API_URL = urlApi;
+
+// ============================ TEXT ========================================
+const T = {
+  en: {
+    tKicker: "2026 F1 World Champion · #12", tTitle: 'Meet <em>Kimi</em>',
+    tLead: "Point your camera at Kimi's face on any poster, can or screen to unlock a chat with his AI twin.",
+    tScan: "Scan Kimi's face", btnSkip: "No camera? Start chatting",
+    tFind: "Find Kimi", tFindSub: "Fit his face inside the frame", tFound: "Kimi found!", tFoundSub: "Starting your chat…",
+    tFlip: "Switch camera", tPhoto: "Use a photo", tBack: "Back",
+    tSub: "AI chat · Mercedes #12", ph: "Ask your questions here…", tAi: "AI character. Not the real Kimi.", tTerms: "Terms and Conditions", tOk: "OK", offTag: "Offline demo",
+    loading: p => `Loading face scanner… ${p}%`, ready: "", mfail: "Face scanner unavailable. You can still chat.",
+    look: "Looking for a face…", check: "Checking…", notKimi: "That's not Kimi 😉 Try a Kimi poster or photo.", noFace: "No face in that photo. Try another one.",
+    camErr: "Camera not available. Use a photo instead, or go back and start chatting.",
+    hi: "Ciao! 👋 You found me! I'm Kimi, well, the AI version of me. Ask me anything: racing, my title season, Istanbul Park, life away from the track…",
+    hiSkip: "Ciao! 👋 I'm Kimi, well, the AI version of me. Ask me anything: racing, my title season, Istanbul Park, life away from the track…",
+    chips: ["What's your favourite drink?", "What's your favourite snack?", "What's your favourite F1 moment?", "What do you enjoy outside racing?", "Excited for Istanbul Park?", "How did it feel to win the title?"],
+    err: "Sorry, I lost the radio for a second 📻 Can you ask me that again?",
+    terms: `<p>This is a demo of an AI-powered fan experience for the Formula 1 Turkish Grand Prix 2027, presented by PepsiCo.</p>
+      <ul><li>You are chatting with an AI character inspired by Kimi Antonelli. Replies are generated by AI and are not written or endorsed by Kimi Antonelli or the Mercedes-AMG PETRONAS F1 Team.</li>
+      <li>The face scan runs only on your phone. No camera image or photo is uploaded or stored.</li>
+      <li>Your chat messages are sent to the AI service to generate replies and are not stored by this page.</li>
+      <li>Please don't share personal information in the chat.</li></ul>
+      <p>Draft terms for demonstration only.</p>`,
+  },
+  tr: {
+    tKicker: "2026 F1 Dünya Şampiyonu · #12", tTitle: '<em>Kimi</em> ile tanış',
+    tLead: "Kameranı herhangi bir poster, kutu ya da ekrandaki Kimi'nin yüzüne tut ve yapay zekâ ikiziyle sohbetin kilidini aç.",
+    tScan: "Kimi'nin yüzünü tara", btnSkip: "Kamera yok mu? Sohbete başla",
+    tFind: "Kimi'yi bul", tFindSub: "Yüzünü çerçevenin içine yerleştir", tFound: "Kimi bulundu!", tFoundSub: "Sohbetin başlıyor…",
+    tFlip: "Kamerayı değiştir", tPhoto: "Fotoğraf kullan", tBack: "Geri",
+    tSub: "Yapay zekâ sohbeti · Mercedes #12", ph: "Sorularını buraya yaz…", tAi: "Yapay zekâ karakteri. Gerçek Kimi değildir.", tTerms: "Şartlar ve Koşullar", tOk: "Tamam", offTag: "Çevrimdışı demo",
+    loading: p => `Yüz tarayıcı yükleniyor… %${p}`, ready: "", mfail: "Yüz tarayıcı kullanılamıyor. Yine de sohbet edebilirsin.",
+    look: "Yüz aranıyor…", check: "Kontrol ediliyor…", notKimi: "Bu Kimi değil 😉 Bir Kimi posteri ya da fotoğrafı dene.", noFace: "Bu fotoğrafta yüz yok. Başka birini dene.",
+    camErr: "Kamera kullanılamıyor. Bir fotoğraf kullan ya da geri dönüp sohbete başla.",
+    hi: "Ciao! 👋 Beni buldun! Ben Kimi, yani yapay zekâ versiyonum. Bana istediğini sor: yarışlar, şampiyonluk sezonum, Istanbul Park, pist dışındaki hayatım…",
+    hiSkip: "Ciao! 👋 Ben Kimi, yani yapay zekâ versiyonum. Bana istediğini sor: yarışlar, şampiyonluk sezonum, Istanbul Park, pist dışındaki hayatım…",
+    chips: ["En sevdiğin içecek ne?", "En sevdiğin atıştırmalık ne?", "En sevdiğin F1 anı hangisi?", "Yarış dışında neler yapmayı seversin?", "Istanbul Park için heyecanlı mısın?", "Şampiyon olmak nasıl bir duyguydu?"],
+    err: "Pardon, telsiz bir anlığına koptu 📻 Tekrar sorabilir misin?",
+    terms: `<p>Bu, PepsiCo'nun sunduğu Formula 1 Türkiye Grand Prix 2027 için yapay zekâ destekli bir taraftar deneyiminin demosudur.</p>
+      <ul><li>Kimi Antonelli'den esinlenen bir yapay zekâ karakteriyle sohbet ediyorsun. Yanıtlar yapay zekâ tarafından üretilir; Kimi Antonelli veya Mercedes-AMG PETRONAS F1 Takımı tarafından yazılmaz ya da onaylanmaz.</li>
+      <li>Yüz taraması yalnızca telefonunda çalışır. Hiçbir kamera görüntüsü veya fotoğraf yüklenmez ya da saklanmaz.</li>
+      <li>Mesajların yanıt üretmek için yapay zekâ hizmetine gönderilir ve bu sayfa tarafından saklanmaz.</li>
+      <li>Lütfen sohbette kişisel bilgilerini paylaşma.</li></ul>
+      <p>Yalnızca demo amaçlı taslak koşullar.</p>`,
+  },
+};
+
+// Offline demo answers: used only when no API_URL is set (or the API is down),
+// so the page still shows the flow. The live version answers with Claude.
+const OFFLINE = [
+  { en: /(favou?rite|fav|fave|best).{0,30}(drink|beverage|soda)|what do you (like to )?drink/i, tr: /(en sevdi[gğ]in|favori).{0,30}(i[cç]ece|me[sş]rubat)|ne i[cç]meyi sev/i,
+    a: { en: "Pepsi, of course! 🥤 Ice-cold, especially after a hot race weekend.", tr: "Tabii ki Pepsi! 🥤 Özellikle sıcak bir yarış hafta sonundan sonra buz gibi." } },
+  { en: /(favou?rite|fav|fave|best).{0,30}(snack|chips|crisps)/i, tr: /(en sevdi[gğ]in|favori).{0,30}(at[ıi][sş]t[ıi]rmal|cips)/i,
+    a: { en: "Doritos! 🔺 Perfect for a movie night after the race weekend.", tr: "Doritos! 🔺 Yarış hafta sonundan sonra film gecesi için birebir." } },
+  { en: /moment|memory|best race|monza/i, tr: /an[ıi]|hat[ıi]ra|monza|en iyi yar/i,
+    a: { en: "Monza 2026, no question. Winning my home race in front of the tifosi, the first Italian to win there since 1966... I still get goosebumps. Grazie Italia! 🇮🇹", tr: "Kesinlikle Monza 2026. Tifosi'nin önünde kendi evimde kazanmak, 1966'dan beri orada kazanan ilk İtalyan olmak... Hâlâ tüylerim diken diken oluyor. Grazie Italia! 🇮🇹" } },
+  { en: /outside|free time|hobb|off track|away from/i, tr: /d[ıi][sş][ıi]nda|bo[sş] zaman|hobi/i,
+    a: { en: "I love cars and design, one day I'd like to design my own car or even a house. And I'm a huge NBA fan! What about you, what do you do for fun?", tr: "Arabaları ve tasarımı çok seviyorum, bir gün kendi arabamı hatta bir ev tasarlamak isterim. Bir de büyük bir NBA hayranıyım! Peki ya sen, eğlenmek için ne yaparsın?" } },
+  { en: /istanbul|turkey|t[uü]rkiye|turn 8/i, tr: /istanbul|t[uü]rkiye|viraj 8|8\. viraj/i,
+    a: { en: "Super excited! I've never raced F1 at Istanbul Park and everyone tells me about Turn 8. See you there, 1 to 3 October 2027! Are you coming?", tr: "Çok heyecanlıyım! Istanbul Park'ta hiç F1 yarışı yapmadım ve herkes bana 8. virajdan bahsediyor. 1-3 Ekim 2027'de görüşürüz! Sen de gelecek misin?" } },
+  { en: /title|champion|win(ning)? the/i, tr: /[sş]ampiyon/i,
+    a: { en: "Honestly, it still feels like a dream. Clinching it in Mexico at 20, with the whole team behind me... I just tried to stay calm and keep learning every weekend. 🏆", tr: "Açıkçası hâlâ rüya gibi. 20 yaşında Meksika'da şampiyonluğu garantilemek, arkamda bütün takımla... Sadece sakin kalmaya ve her hafta sonu öğrenmeye çalıştım. 🏆" } },
+  { en: /who are you|are you (real|ai|a bot)/i, tr: /sen kimsin|ger[cç]ek misin|yapay zek/i,
+    a: { en: "I'm an AI version of Kimi Antonelli, made for this PepsiCo fan experience. Ask me anything about racing! 🏁", tr: "Ben bu PepsiCo taraftar deneyimi için yapılmış, Kimi Antonelli'nin yapay zekâ versiyonuyum. Bana yarışlarla ilgili her şeyi sorabilirsin! 🏁" } },
+];
+const OFFLINE_DEFAULT = {
+  en: "Good question! In this offline demo my AI brain isn't connected yet, so try one of the suggestions below. In the live version I can chat about anything F1. 🏎️",
+  tr: "Güzel soru! Bu çevrimdışı demoda yapay zekâ beynim henüz bağlı değil, aşağıdaki önerilerden birini dene. Canlı versiyonda F1 hakkında her şeyi konuşabiliriz. 🏎️",
+};
+
+// ============================ UI ==========================================
+const $ = id => document.getElementById(id);
+const app = $("app"), log = $("log"), q = $("q"), send = $("send"), chips = $("chips");
+let lang = "en", history = [], busy = false, saved = null, chatStarted = false;
+try { saved = localStorage.getItem("kimi-lang"); } catch (e) {}
+if (saved === "tr" || saved === "en") lang = saved;
+else if (/^tr\b/i.test(navigator.language || "")) lang = "tr";
+if (!CONFIG.API_URL) app.classList.add("offline");
+
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); app.classList.toggle("cam", id === "sCam"); }
+
+function applyLang() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  for (const k of ["tKicker","tLead","tScan","btnSkip","tFind","tFindSub","tFound","tFoundSub","tFlip","tPhoto","tBack","tSub","tAi","tTerms","tTermsH","tOk","offTag"])
+    $(k).textContent = t[k === "tTermsH" ? "tTerms" : k];
+  $("tTitle").innerHTML = t.tTitle;
+  $("tTermsBody").innerHTML = t.terms;
+  q.placeholder = t.ph;
+  $("l-en").setAttribute("aria-pressed", lang === "en");
+  $("l-tr").setAttribute("aria-pressed", lang === "tr");
+  chips.innerHTML = "";
+  t.chips.forEach(c => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.addEventListener("click", () => ask(c)); chips.appendChild(b); });
+  if (chatStarted && history.length === 0) { log.innerHTML = ""; bubble("k", t[greetKey]); }
+}
+function setLang(l) { lang = l; try { localStorage.setItem("kimi-lang", l); } catch (e) {} applyLang(); }
+$("l-en").addEventListener("click", () => setLang("en"));
+$("l-tr").addEventListener("click", () => setLang("tr"));
+
+// ============================ CHAT ========================================
+let greetKey = "hi";
+function bubble(cls, text) {
+  const m = document.createElement("div"); m.className = "m " + cls;
+  if (cls.startsWith("k")) { const i = document.createElement("img"); i.src = "kimi-avatar.jpg"; i.alt = ""; m.appendChild(i); }
+  const b = document.createElement("div"); b.className = "b";
+  if (text !== undefined) b.textContent = text;
+  m.appendChild(b); log.appendChild(m); log.scrollTop = log.scrollHeight;
+  return b;
+}
+function startChat(found) {
+  stopCam();
+  greetKey = found ? "hi" : "hiSkip";
+  show("sChat");
+  if (!chatStarted) { chatStarted = true; const b = bubble("k"); typeOut(b, T[lang][greetKey]); }
+  try { window.history.replaceState(null, "", "#chat"); } catch (e) {}
+}
+async function typeOut(b, text) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { b.textContent = text; return; }
+  b.textContent = "";
+  for (const p of text.match(/\S+\s*/g) || [text]) { b.textContent += p; log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, 32)); }
+}
+function offlineAnswer(text) {
+  for (const o of OFFLINE) {
+    if (o.tr.test(text)) return o.a.tr;
+    if (o.en.test(text)) return o.a.en;
+  }
+  return OFFLINE_DEFAULT[lang];
+}
+
+async function ask(text) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true; send.disabled = true;
+  bubble("u", text);
+  history.push({ role: "user", content: text });
+  q.value = ""; grow();
+  const b = bubble("k"); b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  await new Promise(r => setTimeout(r, 400));
+  let reply = "", failed = false;
+  if (!CONFIG.API_URL) {
+    reply = offlineAnswer(text); await new Promise(r => setTimeout(r, 500)); await typeOut(b, reply);
+  } else {
+    try {
+      const res = await fetch(CONFIG.API_URL.replace(/\/$/, "") + "/api/chat", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: history, lang })
+      });
+      if (!res.ok || !res.body) { reply = (await res.text().catch(() => "")) || T[lang].err; failed = true; b.textContent = reply; }
+      else if (res.headers.get("x-kimi-source") === "pinned") { reply = await res.text(); await typeOut(b, reply); }
+      else {
+        const reader = res.body.getReader(), dec = new TextDecoder(); let replaced = false;
+        for (;;) {
+          const { value, done } = await reader.read(); if (done) break;
+          let chunk = dec.decode(value, { stream: true });
+          if (replaced) { reply += chunk; b.textContent = reply; continue; }
+          const r = chunk.lastIndexOf("\u0001"); if (r !== -1) { reply = ""; chunk = chunk.slice(r + 1); }
+          const z = chunk.indexOf("\u0000");
+          if (z !== -1) { reply = chunk.slice(z + 1); replaced = true; } else reply += chunk;
+          if (reply) b.textContent = reply;
+          log.scrollTop = log.scrollHeight;
+        }
+        reply = reply.trim(); if (!reply) { reply = T[lang].err; failed = true; b.textContent = reply; }
+      }
+    } catch (e) { reply = T[lang].err; failed = true; b.textContent = reply; }
+  }
+  if (failed) { b.parentNode.classList.add("err"); history.pop(); }
+  else history.push({ role: "assistant", content: reply });
+  busy = false; send.disabled = false; log.scrollTop = log.scrollHeight;
+}
+function grow() { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 120) + "px"; }
+q.addEventListener("input", grow);
+q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+$("f").addEventListener("submit", e => { e.preventDefault(); ask(q.value); });
+$("btnTerms").addEventListener("click", () => $("dlg").classList.add("on"));
+$("btnTermsOk").addEventListener("click", () => $("dlg").classList.remove("on"));
+$("dlg").addEventListener("click", e => { if (e.target.id === "dlg") $("dlg").classList.remove("on"); });
+
+// ============================ FACE SCAN ===================================
+const faceapi = window.faceapi;
+let modelsReady = false, refs = null, stream = null, facing = "environment", loop = null, hits = 0, misses = 0, found = false;
+
+async function loadModels() {
+  if (!faceapi) throw new Error("face-api missing");
+  await faceapi.tf.setBackend("webgl").catch(() => {}); await faceapi.tf.ready();
+  let got = 0; const total = 7.5e6;
+  const net = async (n, name) => {
+    const [spec, txt] = await Promise.all([
+      fetch(CONFIG.MODELS + name + ".json").then(r => r.json()),
+      fetch(CONFIG.MODELS + name + ".b64.txt").then(async r => {
+        const rd = r.body.getReader(), parts = [];
+        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $("modelStatus").textContent = T[lang].loading(Math.min(99, Math.round(got / total * 100))); }
+        return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+      })]);
+    n.loadFromWeightMap(faceapi.tf.io.decodeWeights(Uint8Array.from(atob(txt), c => c.charCodeAt(0)).buffer, spec));
+  };
+  const [r] = await Promise.all([
+    fetch("faces.json").then(r => r.json()),
+    net(faceapi.nets.tinyFaceDetector, "tiny_face_detector_model"),
+    net(faceapi.nets.faceLandmark68Net, "face_landmark_68_model"),
+    net(faceapi.nets.faceRecognitionNet, "face_recognition_model"),
+  ]);
+  refs = r; modelsReady = true; $("modelStatus").textContent = "";
+}
+const modelsP = loadModels().catch(e => { console.warn(e); $("modelStatus").textContent = T[lang].mfail; });
+
+function dist(a, b) { let s = 0; for (let i = 0; i < 128; i++) { const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); }
+// is this face Kimi? nearest reference must be Kimi and close enough
+function judge(desc) {
+  let best = null, bestD = 9, kimiD = 9;
+  for (const id in refs) for (const r of refs[id]) {
+    const d = dist(desc, r); if (d < bestD) { bestD = d; best = id; }
+    if (id === "antonelli" && d < kimiD) kimiD = d;
+  }
+  return { kimi: best === "antonelli" && kimiD < CONFIG.MATCH_DISTANCE, d: kimiD, best };
+}
+window.__kimi = { judge: d => judge(d), config: CONFIG };
+
+const ret = $("reticle"), msg = $("scanMsg"), video = $("video");
+function setState(s, text) { ret.className = "reticle " + (s || ""); msg.textContent = text || ""; }
+
+async function startCam() {
+  show("sCam"); found = false; hits = 0; misses = 0; setState("", T[lang].look);
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream; await video.play().catch(() => {});
+    const s = stream.getVideoTracks()[0].getSettings();
+    video.classList.toggle("mirror", s.facingMode ? s.facingMode === "user" : facing === "user");
+  } catch (e) { console.warn(e); setState("no", T[lang].camErr); return; }
+  await modelsP;
+  if (!modelsReady) { setState("no", T[lang].mfail); return; }
+  tick();
+}
+function stopCam() { clearTimeout(loop); loop = null; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } video.srcObject = null; }
+
+async function tick() {
+  if (!stream || found) return;
+  if (video.readyState >= 2) {
+    try {
+      const r = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: .45 })).withFaceLandmarks().withFaceDescriptor();
+      if (!r) { hits = 0; misses = 0; setState("", T[lang].look); }
+      else {
+        const j = judge(r.descriptor);
+        if (j.kimi) { hits++; misses = 0; setState("face", T[lang].check); if (hits >= CONFIG.MATCH_FRAMES) return success(); }
+        else { hits = 0; misses++; setState(misses >= 3 ? "no" : "face", misses >= 3 ? T[lang].notKimi : T[lang].check); }
+      }
+    } catch (e) { console.warn(e); }
+  }
+  loop = setTimeout(tick, 250);
+}
+function success() {
+  found = true; setState("yes", "");
+  if (navigator.vibrate) try { navigator.vibrate([40, 60, 40]); } catch (e) {}
+  $("okBox").classList.add("on");
+  setTimeout(() => { $("okBox").classList.remove("on"); startChat(true); }, 1300);
+}
+async function fromPhoto(file) {
+  if (!file) return;
+  await modelsP; if (!modelsReady) { setState("no", T[lang].mfail); return; }
+  setState("face", T[lang].check);
+  const img = new Image(); img.src = URL.createObjectURL(file);
+  try { await img.decode(); } catch (e) { setState("no", T[lang].noFace); return; }
+  const c = document.createElement("canvas"), k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const all = await faceapi.detectAllFaces(c, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: .35 })).withFaceLandmarks().withFaceDescriptors();
+  if (!all.length) { setState("no", T[lang].noFace); return; }
+  if (all.some(r => judge(r.descriptor).kimi)) success(); else setState("no", T[lang].notKimi);
+}
+
+$("btnScan").addEventListener("click", startCam);
+$("btnSkip").addEventListener("click", () => startChat(false));
+$("btnCancel").addEventListener("click", () => { stopCam(); show("sStart"); });
+$("btnFlip").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; stopCam(); startCam(); });
+$("file").addEventListener("change", e => { fromPhoto(e.target.files[0]); e.target.value = ""; });
+
+applyLang();
+if (location.hash === "#chat") startChat(false);
+}
+</script>
+</body>
+</html>
