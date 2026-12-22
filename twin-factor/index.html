@@ -56,7 +56,8 @@ main{max-width:1240px;margin:0 auto;padding:24px 16px 56px}
 .bar i b{display:block;height:100%;background:var(--blue)}
 .bar:first-child i b{background:var(--red)}
 .result{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:32px;align-items:start}
-.result img.card{width:100%;border-radius:18px;box-shadow:0 24px 60px #000a;display:block}
+.result .card{width:100%;height:auto;border-radius:18px;box-shadow:0 24px 60px #000a;display:block}
+.result .card[hidden]{display:none}
 .result h2{font-size:clamp(32px,5vw,52px);font-weight:900}
 .status{min-height:1.6em;color:var(--mut);margin:10px 0}
 .setup h2{font-size:clamp(30px,4vw,44px);font-weight:900}
@@ -162,13 +163,15 @@ footer{max-width:1240px;margin:0 auto;padding:18px 16px 40px;color:var(--mut);fo
 <!-- RESULT CARD -->
 <section class="screen" id="sResult">
   <div class="result">
-    <img class="card" id="cardImg" alt="Your Twin Factor result card">
+    <div class="cardbox"><canvas class="card" id="cardAnim" width="1080" height="1350" aria-label="Your face turning into your F1 twin while the twin score counts up"></canvas><img class="card" id="cardImg" alt="Your Twin Factor result card" hidden></div>
     <div>
       <h2 id="resTitle">You and …</h2>
       <p style="color:var(--mut)" id="resSub"></p>
       <div class="actions">
         <button id="btnShare" hidden>Share</button>
         <button id="btnDl">Save image</button>
+        <button id="btnVid" hidden>Save video</button>
+        <button class="ghost" id="btnReplay">Replay</button>
         <button class="ghost" id="btnCopy">Copy caption</button>
         <button class="ghost" id="btnAgain2">Try again</button>
       </div>
@@ -309,11 +312,11 @@ function delaunay(P){
 function affine(s,d){const[[x0,y0],[x1,y1],[x2,y2]]=s,D=x0*(y1-y2)+x1*(y2-y0)+x2*(y0-y1);
   const f=(u0,u1,u2)=>[(u0*(y1-y2)+u1*(y2-y0)+u2*(y0-y1))/D,(u0*(x2-x1)+u1*(x0-x2)+u2*(x1-x0))/D,(u0*(x1*y2-x2*y1)+u1*(x2*y0-x0*y2)+u2*(x0*y1-x1*y0))/D];
   const[a,c,e]=f(d[0][0],d[1][0],d[2][0]),[b,dd,ff]=f(d[0][1],d[1][1],d[2][1]);return[a,b,c,dd,e,ff]}
-function warp(ctx,img,src,dst,tris){
-  ctx.clearRect(0,0,MS,MS);
+function warp(ctx,img,src,dst,tris,k=1){
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,MS*k,MS*k);
   for(const t of tris){const S=t.map(i=>src[i]),D=t.map(i=>dst[i]),gx=(D[0][0]+D[1][0]+D[2][0])/3,gy=(D[0][1]+D[1][1]+D[2][1])/3;
-    ctx.save();ctx.beginPath();D.forEach(([x,y],j)=>{const dx=x-gx,dy=y-gy,l=Math.hypot(dx,dy)||1,X=x+dx/l*.8,Y=y+dy/l*.8;j?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.closePath();ctx.clip();
-    ctx.setTransform(...affine(S,D));ctx.drawImage(img,0,0,MS,MS);ctx.restore()}
+    ctx.save();ctx.beginPath();D.forEach(([x,y],j)=>{const dx=x-gx,dy=y-gy,l=Math.hypot(dx,dy)||1,X=(x+dx/l*.8)*k,Y=(y+dy/l*.8)*k;j?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.closePath();ctx.clip();
+    const m=affine(S,D);ctx.setTransform(m[0]*k,m[1]*k,m[2]*k,m[3]*k,m[4]*k,m[5]*k);ctx.drawImage(img,0,0,MS,MS);ctx.restore()}
 }
 const oa=document.createElement('canvas'),ob=document.createElement('canvas');oa.width=oa.height=ob.width=ob.height=MS;
 function morphFrame(A,B,t,tris){
@@ -321,6 +324,13 @@ function morphFrame(A,B,t,tris){
   if(A.p.length===B.p.length&&A.warp&&B.warp){warp(oa.getContext('2d'),A.img,A.p,P,tris);warp(ob.getContext('2d'),B.img,B.p,P,tris)}
   else{const x=oa.getContext('2d');x.clearRect(0,0,MS,MS);x.drawImage(A.img,0,0,MS,MS);const y=ob.getContext('2d');y.clearRect(0,0,MS,MS);y.drawImage(B.img,0,0,MS,MS)}
   out.globalAlpha=1;out.clearRect(0,0,MS,MS);out.drawImage(oa,0,0);out.globalAlpha=t;out.drawImage(ob,0,0);out.globalAlpha=1;
+}
+const HK=2,ha=document.createElement('canvas'),hb=document.createElement('canvas'),hm=document.createElement('canvas');ha.width=ha.height=hb.width=hb.height=hm.width=hm.height=MS*HK;
+function morphHi(A,B,t,tris){ // same morph, rendered at 2x for the result card
+  const P=A.p.map((q,i)=>[q[0]+(B.p[i][0]-q[0])*t,q[1]+(B.p[i][1]-q[1])*t]),x=hm.getContext('2d');
+  if(A.warp&&B.warp&&A.p.length===B.p.length){warp(ha.getContext('2d'),A.img,A.p,P,tris,HK);warp(hb.getContext('2d'),B.img,B.p,P,tris,HK)}
+  else{for(const[c,N]of[[ha,A],[hb,B]]){const y=c.getContext('2d');y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,c.width,c.height);y.drawImage(N.img,0,0,c.width,c.height)}}
+  x.globalAlpha=1;x.clearRect(0,0,hm.width,hm.height);x.drawImage(ha,0,0);x.globalAlpha=t;x.drawImage(hb,0,0);x.globalAlpha=1;return hm;
 }
 async function faceNode(d){ // morph keyframe for a driver
   const r=refs[d.id].find(x=>x.m&&x.p)||refs[d.id][0];
@@ -375,51 +385,99 @@ async function run(canvas){
   for(let v=0;v<=top.score;v+=Math.max(1,Math.round(top.score/30))){$('scoreBig').textContent=v+'%';await sleep(reduce?0:20)}
   $('scoreBig').textContent=top.score+'%';
   $('bars').innerHTML=ranked.slice(0,4).map(m=>`<div class="bar"><span>${m.d.name}</span><i><b style="width:${m.score}%"></b></i><span>${m.score}%</span></div>`).join('');
-  lastMatch={top,ranked,userFace:cropFace(canvas,b,720),you,matchNode:chain[chain.length-1],tris};
+  lastMatch={top,ranked,userFace:cropFace(canvas,b,720),you,youHi:{...you,img:cropFace(canvas,b,MS*HK)},matchNode:chain[chain.length-1],tris};
 }
 $('btnAgain1').addEventListener('click',()=>show('sStart'));
-$('btnAgain2').addEventListener('click',()=>show('sStart'));
+$('btnAgain2').addEventListener('click',()=>{animToken++;show('sStart')});
 
 // ---------- result card 1080x1350
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 function circle(x,img,cx,cy,r,ring){x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.closePath();x.clip();x.drawImage(img,cx-r,cy-r,r*2,r*2);x.restore();x.lineWidth=10;x.strokeStyle=ring;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()}
-async function makeCard(){
-  const {top,userFace}=lastMatch,d=top.d;const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  await document.fonts.ready;
+function paintBase(x){
+  const W=1080,H=1350;
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1f52');g.addColorStop(1,'#030a1c');x.fillStyle=g;x.fillRect(0,0,W,H);
-  // speed lines
   x.strokeStyle='#ffffff10';x.lineWidth=2;for(let k=0;k<18;k++){x.beginPath();x.moveTo(-50,180+k*70);x.lineTo(W+50,80+k*70);x.stroke()}
   const sw=x.createLinearGradient(0,0,W,0);sw.addColorStop(0,'#1d5cff');sw.addColorStop(1,'#ff2a3d');x.strokeStyle=sw;x.lineWidth=18;x.lineCap='round';
   x.beginPath();x.moveTo(-20,1130);x.bezierCurveTo(250,1040,420,1200,640,1100);x.bezierCurveTo(820,1020,980,1060,1100,1010);x.stroke();
   x.fillStyle='#fff';x.font='900 64px Archivo';x.textAlign='left';x.fillText('TWIN',70,130);x.fillStyle='#ff2a3d';x.fillText('FACTOR',70+x.measureText('TWIN ').width,130);
   x.fillStyle='#9fb0d6';x.font='500 30px Archivo';x.fillText('Which F1 driver are you?',72,180);
-  // faces
+  x.fillStyle='#ffffff';x.font='800 34px Archivo';x.textAlign='left';x.fillText('#TwinFactor',70,1270);
+  x.textAlign='right';x.strokeStyle='#ffffff55';x.lineWidth=2;x.setLineDash([8,8]);x.strokeRect(W-370,1218,300,74);x.setLineDash([]);x.fillStyle='#9fb0d6';x.font='500 24px Archivo';x.fillText('campaign brand area',W-100,1264);
+}
+async function makeCardCanvas(){
+  const {top,userFace}=lastMatch,d=top.d;const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  await document.fonts.ready;paintBase(x);
   circle(x,userFace,300,520,210,'#ffffff');
-  let dimg=null;if(refs[d.id]&&refs[d.id].length)dimg=await loadImg(refs[d.id][0].t);
+  let dimg=null;if(refs[d.id]&&refs[d.id].length)dimg=await loadImg(refs[d.id][0].m||refs[d.id][0].t);
   if(!dimg){const svg=placeholderSVG(d);dimg=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg))}
   circle(x,dimg,780,520,210,'#ff2a3d');
   // twin blend: halfway morph between you and your match, in the overlap
-  morphFrame(lastMatch.you,lastMatch.matchNode,.5,lastMatch.tris);const bl=document.createElement('canvas');bl.width=bl.height=MS;bl.getContext('2d').drawImage($('morph'),0,0);
-  morphFrame(lastMatch.you,lastMatch.matchNode,1,lastMatch.tris);
+  const bl=morphHi(lastMatch.youHi,lastMatch.matchNode,.5,lastMatch.tris);
   const rg=x.createLinearGradient(400,0,680,0);rg.addColorStop(0,'#ffffff');rg.addColorStop(1,'#ff2a3d');
   circle(x,bl,540,560,135,rg);x.fillStyle='#ff2a3d';x.beginPath();x.roundRect(445,680,190,44,22);x.fill();
   x.fillStyle='#fff';x.font='800 24px Archivo';x.textAlign='center';x.fillText('TWIN BLEND',540,710);
   x.font='600 30px Archivo';x.fillStyle='#9fb0d6';x.fillText('YOU',230,790);x.fillText(d.name.toUpperCase(),850,790);
   x.fillStyle='#fff';x.font='900 210px Archivo';x.fillText(top.score+'%',540,1000);
   x.fillStyle='#9fb0d6';x.font='600 36px Archivo';x.fillText('twin score with '+d.name,540,1060);
-  x.fillStyle='#ffffff';x.font='800 34px Archivo';x.textAlign='left';x.fillText('#TwinFactor',70,1270);
-  x.textAlign='right';x.strokeStyle='#ffffff55';x.lineWidth=2;x.setLineDash([8,8]);x.strokeRect(W-370,1218,300,74);x.setLineDash([]);x.fillStyle='#9fb0d6';x.font='500 24px Archivo';x.fillText('campaign brand area',W-100,1264);
-  return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.9));
+  return c;
 }
+// animated reveal on the card: your face turns into the driver's while the score counts up in step
+const T_IN=500,T_MORPH=3200,T_HOLD=700,T_FADE=450,T_END=1400;
+function paintAnim(x,ms,finalC){
+  const {top}=lastMatch,d=top.d;
+  const p=Math.max(0,Math.min(1,(ms-T_IN)/T_MORPH)),t=ease(p);
+  paintBase(x);
+  const img=morphHi(lastMatch.youHi,lastMatch.matchNode,t,lastMatch.tris);
+  const pulse=ms>T_IN+T_MORPH?1+.03*Math.sin((ms-T_IN-T_MORPH)/90)*Math.max(0,1-(ms-T_IN-T_MORPH)/T_HOLD):1;
+  const r=300*pulse,cx=540,cy=560;
+  x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();x.drawImage(img,cx-r,cy-r,r*2,r*2);x.restore();
+  // ring fills from white to red as the morph runs
+  x.lineWidth=14;x.strokeStyle='#ffffff33';x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+  const rg=x.createLinearGradient(cx-r,0,cx+r,0);rg.addColorStop(0,'#ffffff');rg.addColorStop(1,'#ff2a3d');
+  x.strokeStyle=rg;x.lineCap='round';x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.001,t));x.stroke();
+  // labels cross-fade from YOU to the driver
+  x.textAlign='center';x.font='700 34px Archivo';
+  x.globalAlpha=Math.max(0,1-2*t);x.fillStyle='#ffffff';x.fillText('YOU',cx,cy+r+60);
+  x.globalAlpha=Math.max(0,2*t-1);x.fillStyle='#ff8a95';x.fillText(d.name.toUpperCase(),cx,cy+r+60);x.globalAlpha=1;
+  const shown=Math.round(top.score*t);
+  x.fillStyle='#fff';x.font='900 190px Archivo';x.fillText(shown+'%',cx,1080);
+  x.fillStyle='#9fb0d6';x.font='600 32px Archivo';x.fillText(p<1?'measuring your twin score…':'twin score with '+d.name,cx,1135);
+  const f=(ms-T_IN-T_MORPH-T_HOLD)/T_FADE;
+  if(f>0&&finalC){x.globalAlpha=Math.min(1,f);x.drawImage(finalC,0,0);x.globalAlpha=1}
+  return ms>=T_IN+T_MORPH+T_HOLD+T_FADE;
+}
+let finalCanvas=null,animToken=0;
+function playCard(extra=0){
+  const tok=++animToken,cv=$('cardAnim'),x=cv.getContext('2d');cv.hidden=false;$('cardImg').hidden=true;
+  return new Promise(res=>{const t0=performance.now();
+    const step=now=>{if(tok!==animToken)return res(false);const ms=now-t0,done=paintAnim(x,ms,finalCanvas);
+      if(done&&ms>=T_IN+T_MORPH+T_HOLD+T_FADE+extra){$('cardImg').hidden=false;cv.hidden=true;return res(true)}requestAnimationFrame(step)};
+    requestAnimationFrame(step)});
+}
+const vidType=()=>window.MediaRecorder&&['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
 $('btnCard').addEventListener('click',async()=>{
   if(!lastMatch)return;$('btnCard').disabled=true;
-  cardBlob=await makeCard();$('btnCard').disabled=false;
+  finalCanvas=await makeCardCanvas();cardBlob=await new Promise(r=>finalCanvas.toBlob(r,'image/jpeg',.9));$('btnCard').disabled=false;
   const u=URL.createObjectURL(cardBlob);$('cardImg').src=u;
+  $('btnVid').hidden=!(vidType()&&$('cardAnim').captureStream);
   const d=lastMatch.top.d;$('resTitle').textContent=`You and ${d.name}: ${lastMatch.top.score}% twins`;
   $('resSub').textContent=`Your closest match from the ${withRefs().length} drivers in the set. Runner-up: ${lastMatch.ranked[1]?lastMatch.ranked[1].d.name:'–'}.`;
   const f=new File([cardBlob],'twin-factor.jpg',{type:'image/jpeg'});
   $('btnShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
   $('resStatus').textContent='';show('sResult');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('cardImg').hidden=false;$('cardAnim').hidden=true}else playCard();
+});
+$('btnReplay').addEventListener('click',()=>{if(finalCanvas)playCard()});
+$('btnVid').addEventListener('click',async()=>{
+  const type=vidType();if(!type||!finalCanvas)return;const btn=$('btnVid');btn.disabled=true;$('resStatus').textContent='Recording your reveal…';
+  const stream=$('cardAnim').captureStream(30),rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5e6}),parts=[];
+  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  const stopped=new Promise(r=>rec.onstop=r);rec.start(250);await playCard(T_END);rec.stop();await stopped;stream.getTracks().forEach(t=>t.stop());
+  const ext=type.includes('mp4')?'mp4':'webm',blob=new Blob(parts,{type:type.split(';')[0]}),name='twin-factor.'+ext;btn.disabled=false;
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:caption()});$('resStatus').textContent='';return}catch(e){}}
+  if(dl){try{await dl.save({filename:name,data:blob});$('resStatus').textContent='Saved.'}catch(e){$('resStatus').textContent='Saving is not available here.'}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$('resStatus').textContent='Video saved.';
 });
 const caption=()=>lastMatch?`I'm a ${lastMatch.top.score}% twin of ${lastMatch.top.d.name}! Which F1 driver are you? #TwinFactor`:'';
 $('btnShare').addEventListener('click',async()=>{try{await navigator.share({files:[new File([cardBlob],'twin-factor.jpg',{type:'image/jpeg'})],text:caption()})}catch(e){}});
