@@ -298,7 +298,15 @@ let lang = "en", history = [], busy = false, saved = null, chatStarted = false;
 try { saved = localStorage.getItem("kimi-lang"); } catch (e) {}
 if (saved === "tr" || saved === "en") lang = saved;
 else if (/^tr\b/i.test(navigator.language || "")) lang = "tr";
-let apiDownUntil = 0; // after a failed call, use offline answers for a minute, then try the API again
+let apiDownUntil = 0; // after a failed call, use offline answers for 10 s, then try the API again
+const DEBUG = new URLSearchParams(location.search).has("debug");
+function debugNote(text) {
+  if (!DEBUG) return;
+  const d = document.createElement("div");
+  d.style.cssText = "align-self:stretch;font:12px/1.35 ui-monospace,Menlo,monospace;color:#ffcf4d;background:rgba(0,0,0,.55);border-radius:8px;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere";
+  d.textContent = "debug: " + text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
 if (!CONFIG.API_URL) app.classList.add("offline");
 
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); app.classList.toggle("cam", id === "sCam"); }
@@ -366,8 +374,13 @@ async function ask(text) {
         body: JSON.stringify({ messages: history, lang })
       });
       const src = res.headers.get("x-kimi-source");
-      if (!res.ok || !res.body || !src) throw new Error("chat API not ready (" + res.status + ")");
+      if (!res.ok || !res.body || !src) {
+        const why = res.headers.get("x-kimi-error");
+        const body = why ? "" : (await res.text().catch(() => "")).slice(0, 120);
+        throw new Error("HTTP " + res.status + (why ? " · " + why : res.ok ? " · not the Kimi Worker (no x-kimi-source header)" : "") + (body ? " · body: " + body : ""));
+      }
       app.classList.remove("offline");
+      debugNote("live reply (" + src + ")");
       if (src === "pinned") { reply = await res.text(); await typeOut(b, reply); }
       else {
         const reader = res.body.getReader(), dec = new TextDecoder(); let replaced = false;
@@ -384,8 +397,10 @@ async function ask(text) {
         reply = reply.trim(); if (!reply) { reply = T[lang].err; failed = true; b.textContent = reply; }
       }
     } catch (e) {
-      console.warn("Falling back to offline answers:", e && e.message || e);
-      apiDownUntil = Date.now() + 60000; app.classList.add("offline"); reply = "";
+      const why = e && e.name === "TypeError" ? "request blocked or network error (" + e.message + "): check the Worker is deployed with this code (CORS) and reachable" : (e && e.message || String(e));
+      console.warn("Falling back to offline answers:", why);
+      debugNote("live AI failed, offline answer shown → " + why);
+      apiDownUntil = Date.now() + 10000; app.classList.add("offline"); reply = "";
     }
   }
   if (!reply) { reply = offlineAnswer(text); await new Promise(r => setTimeout(r, 400)); await typeOut(b, reply); }
@@ -500,7 +515,13 @@ $("btnFlip").addEventListener("click", () => { facing = facing === "user" ? "env
 $("file").addEventListener("change", e => { fromPhoto(e.target.files[0]); e.target.value = ""; });
 
 applyLang();
-if (location.hash === "#chat") startChat(false);
+if (location.hash === "#chat" || DEBUG) startChat(false);
+if (DEBUG) {
+  debugNote("API_URL = " + (CONFIG.API_URL || "(empty → offline only)") + " · page build 3");
+  if (CONFIG.API_URL) fetch(CONFIG.API_URL.replace(/\/$/, "") + "/health?deep=1", { cache: "no-store" })
+    .then(r => r.text()).then(t => debugNote("health: " + t.replace(/\s+/g, " ")))
+    .catch(e => debugNote("health check failed: " + e.message + " (Worker not reachable, or old Worker code without CORS on /health)"));
+}
 }
 </script>
 </body>
