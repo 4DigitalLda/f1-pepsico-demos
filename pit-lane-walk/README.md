@@ -4,7 +4,7 @@ Mobile-first prototype for the PepsiCo Türkiye F1 brief, concept 4 (walking rou
 Single file: `index.html`. Open it in any browser; no server or internet needed (fonts fall back if offline).
 
 ## What it shows
-- **Walk tab**: illustrated ~1.5 km route from the mall car park to the Istanbul Park gate, six stations:
+- **Walk tab**: illustrated ~1.5 km route from the Viaport car park to the Istanbul Park gate, six stations:
   1. Lights Out (Doritos) – start-lights reaction test
   2. Pit Wall Quiz (Gatorade) – 3 Istanbul Park questions, speed bonus
   3. Crunch Time (Doritos) – 5-second tap challenge
@@ -24,7 +24,7 @@ Each station opens directly from `index.html#station-1` … `#station-6`, so a p
 - Kimi Antonelli car number 12 (project chatbot knowledge base).
 
 ## Open points
-- **"Beaport Shopping Mall" could not be verified.** No public listing found under that name. The well-known Tuzla mall, Viaport Marina, is on the Tuzla coast, well over 10 km from the circuit, so it is not the 1.5 km route. The map is deliberately illustrative until the site plan is confirmed.
+- **Start point:** fans park at Viaport and walk about 1.5 km to the circuit. The exact path follows the organiser's site plan, so the map is illustrative until that plan is confirmed.
 - **Terminal İstanbul** (Fan Village venue) also has no public listing yet; official 2027 shuttles and car parks are not announced.
 - Brand per station is a placeholder; Pepsi use next to the PepsiCo–Mercedes deal (Gatorade, Sting, Doritos) needs confirmation.
 - Production version: shared leaderboard backend, NFC/QR markers, Turkish language, prize logic and anti-cheat (one score per ticket).

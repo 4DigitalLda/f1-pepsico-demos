@@ -206,7 +206,7 @@ const AVATARS = ["🏎️","🏁","🪖","🔧","🛞","⚡","🔥","🌙","🦊
 /* Fictional fans. Names are invented first name + initial. No photos: helmet-colour avatars only. */
 const FANS = [
   {id:"f1",n:"Elif K.",age:24,city:"İstanbul",av:"🏎️",team:"mer",vibe:"strat",days:["sat","sun"],area:"t8",wants:["watch","walk"],ints:["fantasy","tech","photo"],langs:["tr","en"],
-    bio:{en:"Fantasy league champ of my office 🏆 Bringing a notebook for tyre stints. Walking from Beaport Saturday.",tr:"Ofisimin fantezi lig şampiyonu 🏆 Lastik stintleri için defterimi getiriyorum. Cumartesi Beaport'tan yürüyorum."}},
+    bio:{en:"Fantasy league champ of my office 🏆 Bringing a notebook for tyre stints. Walking from Viaport Saturday.",tr:"Ofisimin fantezi lig şampiyonu 🏆 Lastik stintleri için defterimi getiriyorum. Cumartesi Viaport'tan yürüyorum."}},
   {id:"f2",n:"Mert A.",age:29,city:"Bursa",av:"🔥",team:"fer",vibe:"speed",days:["sun"],area:"t1",wants:["watch","eve"],ints:["sim","kart","music"],langs:["tr"],
     bio:{en:"Turn 1 on lap 1 is why I live. Sim racer, karting on weekends.",tr:"İlk turda Viraj 1 için yaşıyorum. Sim yarışçı, hafta sonları karting."}},
   {id:"f3",n:"Sophie L.",age:31,city:"Lyon → İstanbul",av:"🦊",team:"alp",vibe:"coll",days:["fri","sat","sun"],area:"main",wants:["walk","games","eve"],ints:["merch","history","food"],langs:["en"],
@@ -232,7 +232,7 @@ const FANS = [
 ];
 const CREWS = [
   {id:"c1",name:{en:"Turn 8 Tyre Whisperers",tr:"Viraj 8 Lastik Fısıldayanları"},members:["f1","f4","f6","f11"],max:6,days:["sat","sun"],area:"t8",tags:["watch","walk"],
-    meet:{en:"Beaport ferry pier · Sat 10:30",tr:"Beaport iskelesi · Cmt 10:30"},spot:{en:"Sting Energy lounge",tr:"Sting Energy lounge"}},
+    meet:{en:"Viaport car park · Sat 10:30",tr:"Viaport otoparkı · Cmt 10:30"},spot:{en:"Sting Energy lounge",tr:"Sting Energy lounge"}},
   {id:"c2",name:{en:"Fan Village Speed Squad",tr:"Fan Village Hız Timi"},members:["f7","f2","f10"],max:6,days:["sat","sun"],area:"t1",tags:["games","eve"],
     meet:{en:"Fan Village gaming area · Sat 16:00",tr:"Fan Village oyun alanı · Cmt 16:00"},spot:{en:"Reaction wall",tr:"Reaksiyon duvarı"}},
   {id:"c3",name:{en:"First Race Club",tr:"İlk Yarış Kulübü"},members:["f5","f11","f3"],max:6,days:["sat","sun"],area:"ga",tags:["walk","watch"],
@@ -343,7 +343,7 @@ const T = {
   active:"Fans active",crewsFormed:"Crews formed",openReports:"Open reports",
   queue:"Review queue",approve:"Allow",remove:"Remove & warn",autoBlocked:"Auto-blocked",userReport:"Fan report",resolved:"Resolved",
   back2:"Back",
-  hi1:"Hey! 👋",hi2:"Walking from Beaport?",hi3:"Which session are you most excited about?",hi4:"Want to join a crew together?",factBtn:"🎲 F1 fact",factHead:"Pit-wall fact",factQuiet:"Quiet chat? Here's one for you two",factQuietCrew:"Quiet chat? Here's one for the crew",right:"Correct!",wrong:"Not quite."
+  hi1:"Hey! 👋",hi2:"Walking from Viaport?",hi3:"Which session are you most excited about?",hi4:"Want to join a crew together?",factBtn:"🎲 F1 fact",factHead:"Pit-wall fact",factQuiet:"Quiet chat? Here's one for you two",factQuietCrew:"Quiet chat? Here's one for the crew",right:"Correct!",wrong:"Not quite."
  },
  tr:{
   proto:"Prototip · örnek veri",
@@ -397,7 +397,7 @@ const T = {
   active:"Aktif fan",crewsFormed:"Kurulan ekip",openReports:"Açık şikayet",
   queue:"İnceleme sırası",approve:"İzin ver",remove:"Kaldır ve uyar",autoBlocked:"Otomatik engel",userReport:"Fan şikayeti",resolved:"Çözüldü",
   back2:"Geri",
-  hi1:"Selam! 👋",hi2:"Beaport'tan mı yürüyorsun?",hi3:"En çok hangi seansı bekliyorsun?",hi4:"Birlikte bir ekibe katılalım mı?",factBtn:"🎲 F1 bilgisi",factHead:"Pit duvarından bilgi",factQuiet:"Sohbet sessiz mi? İşte size bir tane",factQuietCrew:"Sohbet sessiz mi? İşte ekibe bir tane",right:"Doğru!",wrong:"Tam değil."
+  hi1:"Selam! 👋",hi2:"Viaport'tan mı yürüyorsun?",hi3:"En çok hangi seansı bekliyorsun?",hi4:"Birlikte bir ekibe katılalım mı?",factBtn:"🎲 F1 bilgisi",factHead:"Pit duvarından bilgi",factQuiet:"Sohbet sessiz mi? İşte size bir tane",factQuietCrew:"Sohbet sessiz mi? İşte ekibe bir tane",right:"Doğru!",wrong:"Tam değil."
  }
 };
 
@@ -644,7 +644,7 @@ function vCrew(){
     body+=`<h3>${t("meetUnlocked")}</h3><div class="map" style="height:120px;filter:blur(5px);opacity:.6">${mapSvg()}</div>
     <div class="sticky"><button class="btn" data-act="join" data-v="${c.id}">${t("join")} →</button></div>`;
   } else {
-    body+=`<h3>📍 ${t("meetUnlocked")}</h3><div class="map">${mapSvg()}<span class="flag" style="left:52%;top:18%">📍 ${esc(L(c.spot))}</span><span class="flag" style="left:6%;bottom:12%">⛴️ Beaport</span><span class="flag" style="right:6%;bottom:10%">🎮 Fan Village</span></div>
+    body+=`<h3>📍 ${t("meetUnlocked")}</h3><div class="map">${mapSvg()}<span class="flag" style="left:52%;top:18%">📍 ${esc(L(c.spot))}</span><span class="flag" style="left:6%;bottom:12%">⛴️ Viaport</span><span class="flag" style="right:6%;bottom:10%">🎮 Fan Village</span></div>
     <div class="meet" style="margin-bottom:12px"><b>${esc(L(c.meet))}</b>${esc(L(c.spot))}</div>
     <button class="btn ${ci?"ghost":"blue"}" data-act="checkin" data-v="${c.id}" ${ci?"disabled":""}>${ci?t("checkedIn"):"📲 "+t("checkin")}</button>
     <h3>${t("crewChallenges")}</h3>
@@ -692,11 +692,11 @@ function reply(f,ctx){
   const lines = tr ? [
     `Selam ${m.nick}! ${L(team(f.team).name)} fanı olarak hoş geldin 😄`,
     sameArea?`Biz de ${L(byId(AREAS,f.area))} bölgesindeyiz, harika!`:`Ben ${L(byId(AREAS,f.area))} bölgesindeyim ama sıralama sonrası buluşabiliriz.`,
-    walk?"Beaport'tan pist yoluna birlikte yürüyelim mi? Uygulamadaki buluşma noktasını öneriyorum.":"Fan Village'da reaksiyon duvarında kapışalım mı? 😅"
+    walk?"Viaport'tan pist yoluna birlikte yürüyelim mi? Uygulamadaki buluşma noktasını öneriyorum.":"Fan Village'da reaksiyon duvarında kapışalım mı? 😅"
   ] : [
     `Hey ${m.nick}! Great to meet another fan 😄`,
     sameArea?`I'm in the ${L(byId(AREAS,f.area))} too, perfect!`:`I'm in the ${L(byId(AREAS,f.area))}, but we can meet up after quali.`,
-    walk?"Want to do the walk from Beaport together? I'd suggest the official meet-up point in the app.":"Fancy a go at the reaction wall in the Fan Village? 😅"
+    walk?"Want to do the walk from Viaport together? I'd suggest the official meet-up point in the app.":"Fancy a go at the reaction wall in the Fan Village? 😅"
   ];
   return lines[Math.min(ctx,lines.length-1)];
 }
