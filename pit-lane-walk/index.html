@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pit Lane Walk demo</title>
-<meta name="claude:search" content="Mobile prototype of a gamified fan walking route to a race circuit, with six sponsor checkpoints on an illustrated map, each opening a quick game such as a start-lights reaction test, a quiz and a tapping challenge. It also has two fan-zone arcade games, a reaction wall and a pit-stop challenge, with a shared points total and leaderboard. Red, white and asphalt racing look.">
+<meta name="claude:search" content="Mobile prototype of a gamified fan walking route to a race circuit, with six sponsor checkpoints on an illustrated map, each opening a quick game such as a start-lights reaction test, a quiz and a tapping challenge, plus physical on-site games along the path such as a start-light gantry and a speed trap. It also has two fan-zone arcade games, a reaction wall and a pit-stop challenge, with a shared points total and leaderboard. Red, white and asphalt racing look.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -114,6 +114,18 @@ tr.me td{background:color-mix(in srgb,var(--red) 14%,transparent)}
 #rel{width:100%;font:900 24px "Titillium Web";min-height:64px}
 #rel[disabled]{background:#555;color:#bbb}
 input[type=text]{font:16px Inter;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+/* physical */
+.phys h3{font-size:24px;margin:22px 0 4px}
+.st li button.ph{width:100%;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--asph);color:#fff;padding:12px;border-radius:14px;font-weight:400}
+.st .ph p{margin:2px 0 0;font-size:14px;color:#c9ccd2}
+.ph .ic{width:44px;height:44px;border-radius:10px;transform:rotate(45deg) scale(.78);display:grid;place-items:center}
+.ph .ic b{transform:rotate(-45deg);font:900 18px "Titillium Web"}
+.tag{display:inline-block;font:700 12px Inter;padding:2px 8px;border-radius:999px;background:#fff;color:#121417;margin:4px 6px 0 0}
+.here{font-size:13px;color:var(--mute);margin-top:4px}
+.here b{color:var(--ink)}
+.art2{background:var(--asph);border-radius:18px;padding:12px}
+.art2 svg{display:block;width:100%;height:auto}
+.steps{margin:0;padding-left:20px}
 footer{padding:16px 16px 40px;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -135,8 +147,11 @@ footer{padding:16px 16px 40px;font-size:13px;color:var(--mute)}
   <section class="view" id="v-route">
     <div class="mapbox"><svg id="map" viewBox="0 0 360 560" role="img" aria-label="Illustrated walking route from the mall car park to the circuit gate with six checkpoints"></svg></div>
     <div class="prog"><div class="bar"><i id="pbar"></i></div><b id="ptxt">0/6</b></div>
-    <p class="note">Illustrative route, about 1.5 km and 18 to 22 minutes on foot. The real path and station spots follow the organiser's site plan. In the live version each station is a physical marker with a QR or NFC tag; in this demo, tap a station to play.</p>
+    <p class="note">Illustrative route, about 1.5 km and 18 to 22 minutes on foot. The real path and station spots follow the organiser's site plan. In the live version each station is a physical marker with a QR or NFC tag; in this demo, tap a circle to play a phone game or a diamond to see an on-site game.</p>
     <ol class="st" id="stlist"></ol>
+    <div class="phys"><h3>On-site games along the route</h3>
+    <p class="note" style="margin-top:0">Physical installations next to the path, shown as diamonds on the map. Some are played just by walking through, so they never slow the crowd. Every result lands in the same points total and leaderboard as the phone games.</p>
+    <ol class="st" id="phlist"></ol></div>
   </section>
 
   <section class="view" id="v-village" hidden>
@@ -164,6 +179,7 @@ footer{padding:16px 16px 40px;font-size:13px;color:var(--mute)}
       <button data-b="total" aria-pressed="true">Overall</button>
       <button data-b="wall" aria-pressed="false">Reaction Wall</button>
       <button data-b="pit" aria-pressed="false">Pit Stop</button>
+      <button data-b="site" aria-pressed="false">On-site games</button>
     </div>
     <table><thead><tr><th>#</th><th>Fan</th><th id="bh">Points</th></tr></thead><tbody id="bt"></tbody></table>
     <p class="note">Other names are sample entries. Scores are kept on this device only; the live version uses a shared leaderboard on the Fan Village screens.</p>
@@ -186,12 +202,13 @@ footer{padding:16px 16px 40px;font-size:13px;color:var(--mute)}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='pitlanewalk.v1';
-let S={nick:'',st:{},wall:0,pit:0,pitTime:0};
+let S={nick:'',st:{},ph:{},wall:0,pit:0,pitTime:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!S.ph)S.ph={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const STATIONS=[
- {id:'lights',name:'Lights Out',d:0,brand:'Sting',cls:'sting',col:'var(--sting)',txt:'Five red lights. Tap the moment they go out.',moment:'Sting energy moment: reaction time powered by Sting'},
+ {id:'lights',name:'Lights Out',d:0,brand:'Doritos',cls:'dori',col:'var(--dori)',txt:'Five red lights. Tap the moment they go out.',moment:'Doritos start line: reaction time on the start gantry'},
  {id:'quiz',name:'Pit Wall Quiz',d:280,brand:'Gatorade',cls:'gator',col:'var(--gator)',txt:'Three quick questions about Istanbul Park.',moment:'Gatorade hydration point: free sip at the totem'},
  {id:'crunch',name:'Crunch Time',d:560,brand:'Doritos',cls:'dori',col:'var(--dori)',txt:'Tap as fast as you can for 5 seconds.',moment:'Doritos crunch stop: livery photo wall beside the marker'},
  {id:'turn8',name:'Turn 8',d:850,brand:'Pepsi (TBC)',cls:'pepsi',col:'var(--pepsi)',txt:'Hit all four apexes of the famous corner.',moment:'Pepsi refresh point, subject to rights confirmation'},
@@ -200,7 +217,47 @@ const STATIONS=[
 const chip=s=>s.cls?`<span class="chip ${s.cls}" style="background:${s.col}">${esc(s.brand)}</span>`:`<span class="chip" style="background:var(--red)">${esc(s.brand)}</span>`;
 
 const routePts=()=>Object.values(S.st).reduce((a,b)=>a+b,0);
-const total=()=>routePts()+S.wall+S.pit;
+/* ---------- physical installations on the route ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const PHYS=[
+ {id:'gantry',k:'A',name:'Lights Out gantry',d:40,at:0,kind:'Short stop, about 10 seconds',brand:'Doritos',col:'var(--dori)',
+  how:['A full-size five-light start gantry stands over the path, with button pods beside it.','Scan the pod, then hit the button the moment the lights go out.','Your reaction time shows on the big board with the best times of the day.'],
+  scan:'Scan the pod',sim:()=>{const ms=Math.round(rnd(185,430));return{pts:Math.max(50,Math.min(400,600-ms)),line:`Gantry reaction time <b>${ms} ms</b>.`}}},
+ {id:'speed',k:'B',name:'Speed trap',d:160,kind:'Played by walking',brand:'Gatorade',col:'var(--gator)',
+  how:['Timing gates and a big speed-camera sign stand over a straight stretch of the path.','Just walk through. The sign shows your walking speed with a racing label.','Scan the tag after the sign to bank the bonus and your speed.'],
+  scan:'Scan the exit tag',sim:()=>{const v=rnd(4,6.9).toFixed(1);const l=v<5?'Pit lane limit':v<6?'Safety car pace':'DRS open';return{pts:50,line:`You passed at <b>${v} km/h</b>: "${l}".`}}},
+ {id:'toss',k:'C',name:'Triangle Toss',d:600,at:2,kind:'Opt-in, about 20 seconds',brand:'Doritos',col:'var(--dori)',
+  how:['Three triangle beanbags, one board shaped like the circuit.','Corners score the most. Turn 8 is the jackpot.','The host scans your app code and your score joins the walk total.'],
+  scan:'Host scans your code',sim:()=>{const h=Math.round(rnd(0,3.4));return{pts:20+h*80,line:`<b>${h} of 3</b> beanbags in a corner.`}}},
+ {id:'floor',k:'D',name:'Turn 8 floor',d:820,d2:900,at:3,kind:'Played by walking',brand:'Pepsi (TBC)',col:'var(--pepsi)',
+  how:['A stretch of path dressed as Turn 8: kerbs, racing line and four lit apex pads.','Step on each apex to trigger light and engine sound.','A counter shows how many fans took Turn 8 today. Scan the tag at the exit for the bonus.'],
+  scan:'Scan the exit tag',sim:()=>({pts:50,line:'All four apexes taken. Turn 8 complete.'})},
+ {id:'noise',k:'E',name:'Crowd noise meter',d:1010,kind:'Played by walking, together',brand:'Doritos',col:'var(--dori)',
+  how:['A tall totem fills up as passing fans cheer.','When it tops out, the sampling team hands out product to everyone nearby.','The totem screen shows a bonus QR for a few minutes after each top-out.'],
+  scan:'Scan the bonus QR',sim:()=>({pts:75,line:'The meter topped out. Crowd bonus banked.'})},
+ {id:'wheel',k:'F',name:'Wheel Nut Wall',d:1440,at:5,kind:'Opt-in, about 20 seconds',brand:'Gatorade',col:'var(--gator)',
+  how:['Four wheel nuts on a wall and a battery wheel gun.','Undo and refit all four against the clock.','A taste of the Pit Stop Challenge waiting in the Fan Village.'],
+  scan:'Scan the pod',sim:()=>{const t=rnd(11,27);return{pts:Math.max(100,Math.min(600,Math.round(600-(t-10)*25))),line:`Four nuts in <b>${t.toFixed(1)} s</b>.`}}}];
+const PHART={
+ gantry:`<svg viewBox="0 0 320 150"><rect x="20" y="20" width="280" height="14" fill="#555"/><rect x="30" y="34" width="10" height="110" fill="#555"/><rect x="280" y="34" width="10" height="110" fill="#555"/><rect x="70" y="34" width="180" height="40" rx="6" fill="#111"/>${[0,1,2,3,4].map(i=>`<circle cx="${95+i*32}" cy="54" r="12" fill="#ff2a2a"/>`).join('')}<rect x="120" y="110" width="80" height="30" rx="6" fill="#e4002b"/><circle cx="160" cy="105" r="14" fill="#fff"/><text x="160" y="132" text-anchor="middle" font-size="12" fill="#fff" font-family="Inter" font-weight="700">button pod</text></svg>`,
+ speed:`<svg viewBox="0 0 320 150"><rect x="40" y="30" width="8" height="110" fill="#777"/><rect x="272" y="30" width="8" height="110" fill="#777"/><rect x="40" y="22" width="240" height="16" fill="#777"/><rect x="95" y="46" width="130" height="64" rx="8" fill="#111" stroke="#f47b20" stroke-width="4"/><text x="160" y="90" text-anchor="middle" font-size="34" fill="#f47b20" font-family="Titillium Web" font-weight="900">5.8</text><text x="160" y="104" text-anchor="middle" font-size="10" fill="#fff" font-family="Inter">km/h · SAFETY CAR PACE</text></svg>`,
+ toss:`<svg viewBox="0 0 320 150"><rect x="60" y="20" width="200" height="120" rx="10" fill="#2f6b3a"/><path d="M90 110 L120 45 L190 40 L230 70 L215 115 Z" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>${[[120,45],[190,40],[230,70],[215,115],[90,110]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#111"/>`).join('')}<path d="M262 110 l22 -38 l22 38 z" fill="#e4002b"/></svg>`,
+ floor:`<svg viewBox="0 0 320 150"><path d="M20 140 C 60 40, 260 40, 300 140" fill="none" stroke="#555" stroke-width="44"/><path d="M20 140 C 60 40, 260 40, 300 140" fill="none" stroke="#d7262e" stroke-width="44" stroke-dasharray="10 10" opacity=".5" transform="translate(0,-26)"/>${[[62,82],[120,58],[200,58],[258,82]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="11" fill="#6be39e"/>`).join('')}<text x="160" y="140" text-anchor="middle" font-size="13" fill="#fff" font-family="Inter" font-weight="700">four lit apex pads</text></svg>`,
+ noise:`<svg viewBox="0 0 320 150"><rect x="135" y="10" width="50" height="135" rx="10" fill="#111"/><rect x="143" y="62" width="34" height="75" rx="5" fill="#e4002b"/><rect x="143" y="18" width="34" height="40" rx="5" fill="#333"/>${[0,1,2].map(i=>`<path d="M${200+i*18} ${60-i*8} q 14 24 0 48" fill="none" stroke="#fff" stroke-width="4" opacity="${.9-i*.25}"/>`).join('')}</svg>`,
+ wheel:`<svg viewBox="0 0 320 150"><rect x="40" y="15" width="240" height="120" rx="10" fill="#30343b"/>${[[100,50],[220,50],[100,105],[220,105]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="22" fill="#111" stroke="#f47b20" stroke-width="5"/><polygon points="${x-7},${y-4} ${x},${y-8} ${x+7},${y-4} ${x+7},${y+4} ${x},${y+8} ${x-7},${y+4}" fill="#ccc"/>`).join('')}<rect x="140" y="65" width="44" height="22" rx="5" fill="#f47b20"/><rect x="176" y="72" width="26" height="8" fill="#ccc"/></svg>`};
+function openPhys(i){
+  const p=PHYS[i],done=S.ph[p.id];
+  openOv(`${p.k}. ${p.name}`,`On site · ${p.brand}`,'var(--asph)',`
+   <div class="art2">${PHART[p.id]}</div>
+   <div><span class="tag" style="background:${p.col};color:#fff">${esc(p.brand)}</span><span class="tag">${esc(p.kind)}</span><span class="tag">${p.d2?p.d+' to '+p.d2:p.d} m</span></div>
+   <ol class="steps">${p.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>
+   <p class="note" style="margin:0">A physical installation on the route. In this demo the button stands in for the result the installation sends to the app.${done?` Your best so far: +${done}.`:''}</p>
+   <button class="btn wide" id="phs">${esc(p.scan)}</button>`);
+  $('phs').onclick=()=>{const r=p.sim();$('phs').remove();S.ph[p.id]=Math.max(S.ph[p.id]||0,r.pts);save();$('tot').textContent=total();
+    result(r.pts,r.line+' Added to your walk total.','',()=>openPhys(i))};
+}
+const physPts=()=>Object.values(S.ph||{}).reduce((a,b)=>a+b,0);
+const total=()=>routePts()+physPts()+S.wall+S.pit;
 
 /* ---------- map ---------- */
 const PATH='M180 522 C 180 480, 150 470, 160 430 S 90 370, 110 330 S 250 300, 240 250 S 120 200, 150 160 S 270 130, 280 80';
@@ -223,12 +280,20 @@ function drawMap(){
   <path id="rp" d="${PATH}" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>
   <path d="${PATH}" stroke="var(--red)" stroke-width="4" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/>
   <path id="rdone" d="${PATH}" stroke="var(--red)" stroke-width="8" fill="none" stroke-linecap="round"/>
-  <g id="pins"></g><g id="walker"></g>`;
+  <path id="flr" d="${PATH}" stroke="var(--pepsi)" stroke-width="16" fill="none" opacity=".55"/><g id="phm"></g><g id="pins"></g><g id="walker"></g>`;
   const p=$('rp'),L=p.getTotalLength(),dn=$('rdone');
   // fraction walked = furthest completed station
   let far=-1;STATIONS.forEach((s,i)=>{if(S.st[s.id]!=null)far=Math.max(far,i)});
   const fr=far<0?0:STATIONS[far].d/1500;
   dn.style.strokeDasharray=`${L} ${L}`;dn.style.strokeDashoffset=L*(1-fr);
+  const F=PHYS.find(x=>x.id==='floor');$('flr').style.strokeDasharray=`0 ${L*F.d/1500} ${L*(F.d2-F.d)/1500} ${L}`;
+  $('phm').innerHTML=PHYS.map((x,i)=>{const pt=p.getPointAtLength(L*(x.d2?(x.d+x.d2)/2:x.d)/1500),a=p.getPointAtLength(Math.min(L,L*((x.d2?(x.d+x.d2)/2:x.d)+5)/1500)),
+    dx=a.x-pt.x,dy=a.y-pt.y,n=Math.hypot(dx,dy)||1,ox=pt.x-dy/n*30,oy=pt.y+dx/n*30,ok=S.ph[x.id]!=null;
+    return `<g class="pin" tabindex="0" role="button" data-p="${i}" aria-label="On-site game ${x.k}, ${esc(x.name)}"><line x1="${pt.x}" y1="${pt.y}" x2="${ox}" y2="${oy}" stroke="#24272d" stroke-width="2"/>
+     <rect x="${ox-11}" y="${oy-11}" width="22" height="22" rx="4" transform="rotate(45 ${ox} ${oy})" fill="${ok?'#18a058':'#24272d'}" stroke="#fff" stroke-width="2.5"/>
+     <text x="${ox}" y="${oy+5}" text-anchor="middle" font-size="13" font-weight="900" font-family="Titillium Web" fill="#fff">${ok?'✓':x.k}</text></g>`}).join('');
+  $('phm').querySelectorAll('.pin').forEach(g=>{g.addEventListener('click',()=>openPhys(+g.dataset.p));
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPhys(+g.dataset.p)}})});
   const next=STATIONS.findIndex(s=>S.st[s.id]==null);
   $('pins').innerHTML=STATIONS.map((s,i)=>{
     const pt=p.getPointAtLength(L*(s.d/1500)),done=S.st[s.id]!=null,isNext=i===next;
@@ -248,9 +313,14 @@ function drawMap(){
 function drawList(){
   $('stlist').innerHTML=STATIONS.map((s,i)=>{const d=S.st[s.id];return `<li><button data-i="${i}">
     <span class="num" style="background:${d!=null?'var(--ok)':s.col};${s.cls==='sting'&&d==null?'color:#2a2200':''}">${d!=null?'✓':i+1}</span>
-    <span><h3>${esc(s.name)}</h3><p>${esc(s.txt)}</p>${chip(s)}</span>
+    <span><h3>${esc(s.name)}</h3><p>${esc(s.txt)}</p>${chip(s)}${PHYS.filter(x=>x.at===i).map(x=>`<div class="here">On site here: <b>${x.k}. ${esc(x.name)}</b></div>`).join('')}</span>
     ${d!=null?`<span class="done">+${d}</span>`:`<span class="go">${s.d} m</span>`}</button></li>`}).join('');
   $('stlist').querySelectorAll('button').forEach(b=>b.onclick=()=>openStation(+b.dataset.i));
+  $('phlist').innerHTML=PHYS.map((x,i)=>{const d=S.ph[x.id];return `<li><button class="ph" data-p="${i}">
+    <span class="ic" style="background:${d!=null?'var(--ok)':x.col}"><b>${d!=null?'✓':x.k}</b></span>
+    <span><h3 style="font-size:19px">${esc(x.name)}</h3><p>${esc(x.how[0])}</p><span class="tag">${esc(x.kind)}</span><span class="tag" style="background:${x.col};color:#fff">${esc(x.brand)}</span></span>
+    ${d!=null?`<span class="done">+${d}</span>`:`<span class="go" style="color:#fff">${x.d} m</span>`}</button></li>`}).join('');
+  $('phlist').querySelectorAll('button').forEach(b=>b.onclick=()=>openPhys(+b.dataset.p));
   const n=Object.keys(S.st).length;$('pbar').style.width=(n/6*100)+'%';$('ptxt').textContent=n+'/6';
 }
 function refresh(){$('tot').textContent=total();drawMap();drawList();drawBoard()}
@@ -283,7 +353,7 @@ const award=(s,p)=>{S.st[s.id]=Math.max(S.st[s.id]||0,p);save();$('tot').textCon
 function gLights(s){
   const st=$('stage');
   st.innerHTML=`<p class="center">Tap the panel when all five lights go out. Tapping early is a jump start.</p>
-   <div class="lights">${'<i></i>'.repeat(5)}</div><div class="tapzone" id="tz" style="background:var(--asph)">Tap to start</div><div class="slot">Brand moment: Sting can sampling and "energy boost" branding on the start gantry</div>`;
+   <div class="lights">${'<i></i>'.repeat(5)}</div><div class="tapzone" id="tz" style="background:var(--asph)">Tap to start</div><div class="slot">Brand moment: Doritos-branded start gantry beside the marker</div>`;
   const L=[...st.querySelectorAll('.lights i')],tz=$('tz');let phase='idle',t0=0,timers=[];
   const clear=()=>{timers.forEach(clearTimeout);timers=[]};cleanup=clear;
   tz.onpointerdown=()=>{
@@ -377,8 +447,8 @@ function gFinish(s){
   if(done<3){st.innerHTML=`<div class="res"><p class="q">Almost there</p><p>Complete at least 3 stations on the way to unlock the finish. You have ${done}.</p></div><button class="btn" id="bk">Back to the route</button>`;$('bk').onclick=closeOv;return}
   const bonus=done*50;award(s,bonus);
   const code='TGP-'+(1000+(total()*7)%9000);
-  st.innerHTML=`<div class="res"><p class="note" style="margin:0">Walk score</p><div class="big">${routePts()}</div>
-   <p>${done} of 5 stations + finish bonus of ${bonus}</p>
+  st.innerHTML=`<div class="res"><p class="note" style="margin:0">Walk score</p><div class="big">${routePts()+physPts()}</div>
+   <p>${done} of 5 stations + finish bonus of ${bonus}${physPts()?` + ${physPts()} from on-site games`:''}</p>
    <div style="background:var(--asph);color:#fff;border-radius:14px;padding:16px;margin-top:10px"><div class="note" style="color:#c9ccd2;margin:0">Show this at the gate to claim your sample</div><div class="disp" style="font-size:36px;font-weight:900;letter-spacing:2px">${code}</div></div></div>
    <div class="slot">Reward placeholder: product sample, Fan Village bonus entry, or a prize-draw ticket</div>
    <a class="btn wide" href="#village" id="tov" style="text-align:center;text-decoration:none;display:block;padding:12px">Keep scoring in the Fan Village</a>`;
@@ -443,10 +513,11 @@ $('g-wall').onclick=gWall;$('g-pit').onclick=gPit;
 /* ---------- Leaderboard ---------- */
 const SAMPLE={total:[['Deniz A.',2480],['Mert Y.',2310],['Selin K.',2105],['Burak T.',1890],['Ece D.',1720],['Kaan S.',1560],['Zeynep O.',1310],['Arda B.',990]],
  wall:[['Mert Y.',61],['Ece D.',57],['Deniz A.',52],['Kaan S.',47],['Selin K.',41],['Arda B.',33]],
+ site:[['Selin K.',1180],['Arda B.',1035],['Deniz A.',960],['Ece D.',820],['Mert Y.',705],['Kaan S.',560]],
  pit:[['Burak T.',940],['Selin K.',905],['Zeynep O.',860],['Deniz A.',790],['Ece D.',700],['Mert Y.',640]]};
 let board='total';
 function drawBoard(){
-  const me=S.nick||'You',mine={total:total(),wall:S.wall,pit:S.pit}[board];
+  const me=S.nick||'You',mine={total:total(),wall:S.wall,pit:S.pit,site:physPts()}[board];
   const rows=[...SAMPLE[board].map(([n,v])=>({n,v})),...(mine>0?[{n:me,v:mine,me:1}]:[])].sort((a,b)=>b.v-a.v);
   $('bh').textContent=board==='total'?'Points':'Score';
   $('bt').innerHTML=rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${esc(r.n)}${r.me?' (you)':''}</td><td>${r.v}</td></tr>`).join('')+
@@ -454,7 +525,7 @@ function drawBoard(){
 }
 $('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{board=b.dataset.b;$('seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawBoard()});
 $('nick').value=S.nick;$('nick').oninput=e=>{S.nick=e.target.value.trim().slice(0,16);save();drawBoard()};
-$('reset').onclick=()=>{const b=$('reset');if(b.dataset.c){S={nick:S.nick,st:{},wall:0,pit:0,pitTime:0};save();refresh();b.textContent='Reset my demo progress';delete b.dataset.c}else{b.dataset.c=1;b.textContent='Tap again to confirm reset'}};
+$('reset').onclick=()=>{const b=$('reset');if(b.dataset.c){S={nick:S.nick,st:{},ph:{},wall:0,pit:0,pitTime:0};save();refresh();b.textContent='Reset my demo progress';delete b.dataset.c}else{b.dataset.c=1;b.textContent='Tap again to confirm reset'}};
 
 /* ---------- routing ---------- */
 const VIEWS=['route','village','board'];
