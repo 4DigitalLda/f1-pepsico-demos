@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06102a">
 <title>Find Your F1 Buddy · prototype</title>
-<meta name="claude:search" content="Clickable mobile prototype of a moderated race-weekend fan-match app. A fan signs in, takes a six-question quiz on team, race days, seat area and interests, then sees ranked buddy matches and small crews, chats in a filtered chat, joins a crew with a meet-up point and challenges, and can report users. Includes a moderator view and English/Turkish toggle. Dark navy and red racing style; all data is fictional.">
+<meta name="claude:search" content="Clickable mobile prototype of a moderated race-weekend fan-match app. A fan signs in, takes a six-question quiz on team, race days, seat area and interests, then sees ranked buddy matches and small crews, chats in a filtered chat that drops in F1 trivia when it goes quiet, joins a crew with a meet-up point and challenges, and can report users. Includes a moderator view and English/Turkish toggle. Dark navy and red racing style; all data is fictional.">
 <style>
 :root{color-scheme:dark;--bg:#06102a;--bg2:#0d1d4a;--card:#10224f;--card2:#162c62;--ink:#f3f6ff;--mute:#9fb0d6;--line:rgba(255,255,255,.12);
   --blue:#1f5bff;--red:#e4002b;--teal:#00d2be;--yellow:#ffd23f;--green:#2fe07a}
@@ -122,6 +122,16 @@ input:focus{border-color:var(--teal)}
 .msg .who{display:block;font-size:11px;font-weight:700;color:var(--teal);margin-bottom:1px}
 .meet{align-self:stretch;background:linear-gradient(135deg,rgba(0,210,190,.18),rgba(31,91,255,.18));border:1px solid rgba(0,210,190,.4);border-radius:16px;padding:12px 14px;font-size:14px}
 .meet b{display:block;font-size:16px}
+.fact{align-self:stretch;background:linear-gradient(135deg,rgba(228,0,43,.16),rgba(255,210,63,.12));border:1px solid rgba(255,210,63,.35);border-radius:16px;padding:12px 14px;font-size:15px;animation:pop .25s ease-out}
+.fact .fh{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--yellow);margin-bottom:6px}
+.fact .fh span:last-child{color:var(--mute);font-weight:400}
+.fact .fq{font-weight:700;margin-bottom:8px}
+.fact .fo{display:grid;gap:6px}
+.fact .fo button{all:unset;cursor:pointer;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08);font-size:14px;min-height:40px}
+.fact .fo button:focus-visible{outline:2px solid var(--teal)}
+.fact .fo button.ok{background:rgba(47,224,122,.2);color:var(--green);font-weight:700}
+.fact .fo button.no{background:rgba(228,0,43,.2);color:#ffb3c1}
+.fact .fa{margin-top:8px}
 .composer{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(6,16,42,.9)}
 .composer input{font-size:16px;padding:11px 14px;border-radius:999px}
 .composer .btn{width:48px;min-height:46px;padding:0;border-radius:50%;flex:none}
@@ -230,6 +240,53 @@ const CREWS = [
   {id:"c4",name:{en:"Main Stand Memory Lane",tr:"Ana Tribün Anılar Yolu"},members:["f6","f8","f3","f10","f9"],max:6,days:["sun"],area:"main",tags:["watch","eve"],
     meet:{en:"Main grandstand gate B · Sun 11:00",tr:"Ana tribün B kapısı · Paz 11:00"},spot:{en:"Doritos snack stand",tr:"Doritos stand"}}
 ];
+
+/* F1 fun facts that drop into a buddy or crew chat when it goes quiet.
+   Checked Dec 2026 against: Wikipedia (Istanbul Park, Turkish Grand Prix, 1950 British GP), formula1.com (halo),
+   FIA (biometric gloves), Motorsport.com (race distance), ESPN (driver sweat loss). No drink or snack brands. */
+const FACT_IDLE_MS = 12000; // demo: 12 s of silence. Live product: around 2 minutes.
+const FACTS = [
+  {q:{en:"Which way round does Istanbul Park run?",tr:"Istanbul Park hangi yönde koşuluyor?"},
+   o:[{en:"Clockwise",tr:"Saat yönünde"},{en:"Anticlockwise",tr:"Saat yönünün tersine"}],a:1,
+   en:"Anticlockwise! It's one of the few F1 tracks that turn mostly left, which is extra hard on drivers' necks.",
+   tr:"Saat yönünün tersine! Çoğunlukla sola dönen az sayıdaki F1 pistinden biri, bu da pilotların boynunu ekstra zorluyor."},
+  {en:"Turn 8 is one long, fast left-hander with four apexes. Some call it 'Diabolica', and the loads through it are tough on tyres.",
+   tr:"Viraj 8, dört apeksli, uzun ve hızlı bir sol viraj. Bazıları ona 'Diabolica' diyor ve buradaki yükler lastikleri çok zorluyor."},
+  {q:{en:"Who has won the most Turkish Grands Prix?",tr:"En çok Türkiye Grand Prix'sini kim kazandı?"},
+   o:[{en:"Lewis Hamilton",tr:"Lewis Hamilton"},{en:"Felipe Massa",tr:"Felipe Massa"},{en:"Sebastian Vettel",tr:"Sebastian Vettel"}],a:1,
+   en:"Felipe Massa, with three wins in a row for Ferrari: 2006, 2007 and 2008.",
+   tr:"Felipe Massa: Ferrari ile üst üste üç galibiyet, 2006, 2007 ve 2008."},
+  {en:"Istanbul Park, 2020: in heavy rain, Lewis Hamilton won from 6th on the grid and matched Michael Schumacher's record of seven world titles.",
+   tr:"Istanbul Park, 2020: Lewis Hamilton sağanak yağmurda 6. sıradan başlayıp kazandı ve Michael Schumacher'in yedi dünya şampiyonluğu rekoruna ulaştı."},
+  {en:"Turn 1 drops sharply downhill to the left. Fans call it the 'Turkish Corkscrew'.",
+   tr:"Viraj 1 sola doğru dik bir inişle başlıyor. Fanlar ona 'Türk Tirbuşonu' diyor."},
+  {q:{en:"How much body weight can a driver sweat out in one race?",tr:"Bir pilot bir yarışta terleyerek ne kadar kilo kaybedebilir?"},
+   o:[{en:"About 0.5 kg",tr:"Yaklaşık 0,5 kg"},{en:"About 1 kg",tr:"Yaklaşık 1 kg"},{en:"2 to 3 kg",tr:"2 ila 3 kg"}],a:2,
+   en:"2 to 3 kg in a typical Grand Prix, and up to about 4 kg in a hot, humid one. Hydration is part of race prep!",
+   tr:"Normal bir Grand Prix'de 2 ila 3 kg, sıcak ve nemli bir yarışta 4 kg'a kadar. Su içmek yarış hazırlığının parçası!"},
+  {en:"The titanium halo above the cockpit weighs about 7 kg, yet it's built to take a load of around 12 tonnes: roughly a London double-decker bus.",
+   tr:"Kokpitin üstündeki titanyum halo yaklaşık 7 kg, ama yaklaşık 12 tonluk yüke dayanacak şekilde yapılıyor: aşağı yukarı iki katlı bir Londra otobüsü."},
+  {en:"Drivers' gloves hide a 3 mm sensor that tracks pulse and blood oxygen, so doctors get vital data straight after a crash.",
+   tr:"Pilot eldivenlerinde nabzı ve kandaki oksijeni ölçen 3 mm'lik bir sensör var; kaza sonrası doktorlar hayati verilere hemen ulaşıyor."},
+  {q:{en:"What's the minimum distance of a Grand Prix?",tr:"Bir Grand Prix'nin en kısa mesafesi ne kadar?"},
+   o:[{en:"205 km",tr:"205 km"},{en:"305 km",tr:"305 km"},{en:"405 km",tr:"405 km"}],a:1,
+   en:"305 km, with a two-hour racing limit. Monaco is the exception, at about 260 km.",
+   tr:"305 km ve iki saatlik yarış sınırı. İstisna Monako: yaklaşık 260 km."},
+  {en:"The very first World Championship race was at Silverstone on 13 May 1950. Nino Farina won it for Alfa Romeo.",
+   tr:"İlk Dünya Şampiyonası yarışı 13 Mayıs 1950'de Silverstone'da yapıldı. Kazanan, Alfa Romeo ile Nino Farina'ydı."},
+  {q:{en:"Who won the first Turkish Grand Prix in 2005?",tr:"2005'teki ilk Türkiye Grand Prix'sini kim kazandı?"},
+   o:[{en:"Kimi Räikkönen",tr:"Kimi Räikkönen"},{en:"Fernando Alonso",tr:"Fernando Alonso"},{en:"Michael Schumacher",tr:"Michael Schumacher"}],a:0,
+   en:"Kimi Räikkönen, for McLaren. Juan Pablo Montoya set a race lap of 1:24.770 that day that still stands. Will it fall this weekend?",
+   tr:"McLaren ile Kimi Räikkönen. Juan Pablo Montoya o gün 1:24.770'lik bir yarış turu attı ve rekor hâlâ duruyor. Bu hafta sonu kırılır mı?"},
+  {en:"Istanbul Park's main straight is over 650 m long and the venue holds around 125,000 fans. Plenty of room to find your crew!",
+   tr:"Istanbul Park'ın ana düzlüğü 650 metreden uzun ve pist yaklaşık 125.000 fan ağırlıyor. Ekibini bulmak için bol yer var!"},
+  {en:"Top pit crews change all four tyres in around two seconds. Blink and you miss it.",
+   tr:"En iyi pit ekipleri dört lastiği yaklaşık iki saniyede değiştiriyor. Göz açıp kapayana kadar."}
+];
+const FACT_REACT = {
+  en:["No way 🤯","Ha, I knew that one 😎","Okay, that's a great one to tell the crew","Wow. Adding that to my race-day trivia"],
+  tr:["Yok artık 🤯","Ha, bunu biliyordum 😎","Bunu ekibe anlatmalıyız","Vay. Bunu yarış günü bilgilerime ekliyorum"]
+};
 const BLOCK_WORDS = ["idiot","stupid","aptal","salak","date me","sevgilim ol","whatsapp","instagram","telegram","snap"];
 
 /* ================= TEXT ================= */
@@ -286,7 +343,7 @@ const T = {
   active:"Fans active",crewsFormed:"Crews formed",openReports:"Open reports",
   queue:"Review queue",approve:"Allow",remove:"Remove & warn",autoBlocked:"Auto-blocked",userReport:"Fan report",resolved:"Resolved",
   back2:"Back",
-  hi1:"Hey! 👋",hi2:"Walking from Beaport?",hi3:"Which session are you most excited about?",hi4:"Want to join a crew together?"
+  hi1:"Hey! 👋",hi2:"Walking from Beaport?",hi3:"Which session are you most excited about?",hi4:"Want to join a crew together?",factBtn:"🎲 F1 fact",factHead:"Pit-wall fact",factQuiet:"Quiet chat? Here's one for you two",factQuietCrew:"Quiet chat? Here's one for the crew",right:"Correct!",wrong:"Not quite."
  },
  tr:{
   proto:"Prototip · örnek veri",
@@ -340,7 +397,7 @@ const T = {
   active:"Aktif fan",crewsFormed:"Kurulan ekip",openReports:"Açık şikayet",
   queue:"İnceleme sırası",approve:"İzin ver",remove:"Kaldır ve uyar",autoBlocked:"Otomatik engel",userReport:"Fan şikayeti",resolved:"Çözüldü",
   back2:"Geri",
-  hi1:"Selam! 👋",hi2:"Beaport'tan mı yürüyorsun?",hi3:"En çok hangi seansı bekliyorsun?",hi4:"Birlikte bir ekibe katılalım mı?"
+  hi1:"Selam! 👋",hi2:"Beaport'tan mı yürüyorsun?",hi3:"En çok hangi seansı bekliyorsun?",hi4:"Birlikte bir ekibe katılalım mı?",factBtn:"🎲 F1 bilgisi",factHead:"Pit duvarından bilgi",factQuiet:"Sohbet sessiz mi? İşte size bir tane",factQuietCrew:"Sohbet sessiz mi? İşte ekibe bir tane",right:"Doğru!",wrong:"Tam değil."
  }
 };
 
@@ -353,7 +410,7 @@ const S = {
   passed:new Set(), requests:{}, // fanId -> "pending"|"accepted"
   joined:new Set(), chats:{},  // id -> [{from,text,kind}]
   blocked:new Set(), checkin:{}, chatId:null, crewId:null, reports:[], modLog:[], modDone:new Set(),
-  sheet:null, toast:null
+  sheet:null, toast:null, lastAct:{}, factNext:Math.floor(Math.random()*FACTS.length)
 };
 const t = k => (T[S.lang][k] ?? T.en[k] ?? k);
 const L = o => typeof o==="string"?o:(o[S.lang]??o.en);
@@ -391,10 +448,13 @@ function render(){
   const fn={welcome:vWelcome,signin:vSignin,code:vCode,quiz:vQuiz,card:vCard,main:vMain,chat:vChat,crew:vCrew,mod:vMod,match:vMatched}[S.screen];
   const keepScroll = render.keep; render.keep=false;
   const prev = app.querySelector("main")?.scrollTop||0;
+  const mi=document.getElementById("msgin"), draft=mi?mi.value:"", hadFocus=mi&&document.activeElement===mi;
   app.innerHTML = fn() + (S.sheet?sheet():"") + (S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:"") + `<div class="proto">${t("proto")}</div>`;
   const mn=app.querySelector("main");
   if(mn){ if(keepScroll) mn.scrollTop=prev; if(S.screen==="chat") mn.scrollTop=mn.scrollHeight; }
   const f=app.querySelector("[data-focus]"); if(f) f.focus({preventScroll:true});
+  const mi2=document.getElementById("msgin"); if(mi2){ mi2.value=draft; if(hadFocus) mi2.focus({preventScroll:true}); }
+  if(render.bottom&&mn){ mn.scrollTop=mn.scrollHeight; } render.bottom=false;
 }
 function langToggle(){
   return `<div class="lang" role="group" aria-label="Language"><button data-act="lang" data-v="en" aria-pressed="${S.lang==="en"}">EN</button><button data-act="lang" data-v="tr" aria-pressed="${S.lang==="tr"}">TR</button></div>`;
@@ -546,16 +606,26 @@ function vMatched(){
   </div></main>`;
 }
 function chatBody(id){
-  return (S.chats[id]||[]).map(m=>{
+  return (S.chats[id]||[]).map((m,i)=>{
     if(m.kind==="sys") return `<div class="msg sys">${esc(m.text)}</div>`;
     if(m.kind==="blocked") return `<div class="msg blocked">🛡️ ${t("blockedMsg")}</div>`;
     if(m.kind==="meet") return `<div class="meet">📍 <b>${esc(m.title)}</b>${esc(m.text)}</div>`;
+    if(m.kind==="fact") return factCard(id,m,i);
     const mine=m.from==="me";
     return `<div class="msg ${mine?"me":"them"}">${!mine&&m.from&&S.crewId?`<span class="who">${esc(fan(m.from).n)}</span>`:""}${esc(m.text)}</div>`;
   }).join("");
 }
+function factCard(id,m,i){
+  const f=FACTS[m.f], ans=m.ans!=null;
+  let body="";
+  if(f.q){
+    body=`<div class="fq">${esc(L(f.q))}</div><div class="fo">${f.o.map((o,j)=>`<button data-act="factans" data-v="${id}|${i}|${j}" ${ans?"disabled":""} class="${ans&&j===f.a?"ok":ans&&j===m.ans?"no":""}">${esc(L(o))}</button>`).join("")}</div>`;
+    if(ans) body+=`<div class="fa"><b>${m.ans===f.a?t("right"):t("wrong")}</b> ${esc(L(f))}</div>`;
+  } else body=`<div>${esc(L(f))}</div>`;
+  return `<div class="fact"><div class="fh"><span>🏁 ${t("factHead")}</span><span>${m.auto?t(S.joined.has(id)?"factQuietCrew":"factQuiet"):""}</span></div>${body}</div>`;
+}
 function composer(){
-  return `<div class="quick">${["hi1","hi2","hi3","hi4"].map(k=>`<button data-act="quick" data-v="${k}">${t(k)}</button>`).join("")}</div>
+  return `<div class="quick"><button data-act="fact">${t("factBtn")}</button>${["hi1","hi2","hi3","hi4"].map(k=>`<button data-act="quick" data-v="${k}">${t(k)}</button>`).join("")}</div>
   <form class="composer" data-form="send"><input type="text" id="msgin" autocomplete="off" placeholder="${t("typeMsg")}" aria-label="${t("typeMsg")}"><button class="btn" aria-label="Send">➤</button></form>`;
 }
 function vChat(){
@@ -649,7 +719,32 @@ function unsafe(txt){
 
 /* ================= ACTIONS ================= */
 function toast(msg){S.toast=msg;render.keep=true;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast=null;render.keep=true;render();},2600);}
-function push(id,m){(S.chats[id]=S.chats[id]||[]).push(m);}
+function push(id,m){(S.chats[id]=S.chats[id]||[]).push(m); S.lastAct[id]=Date.now();}
+function activeChat(){
+  if(S.sheet) return null;
+  if(S.screen==="chat"&&S.requests[S.chatId]==="accepted"&&!S.blocked.has(S.chatId)) return S.chatId;
+  if(S.screen==="crew"&&S.joined.has(S.crewId)) return S.crewId;
+  return null;
+}
+function dropFact(id,auto){
+  const log=S.chats[id]||[];
+  const used=new Set(log.filter(x=>x.kind==="fact").map(x=>x.f));
+  let n=S.factNext%FACTS.length, k=0;
+  while(used.has(n)&&k++<FACTS.length) n=(n+1)%FACTS.length;
+  S.factNext=n+1;
+  push(id,{kind:"fact",f:n,auto,ans:null});
+  render.keep=true; render.bottom=true; render();
+}
+// Silence filler: after FACT_IDLE_MS with no messages (and nothing being typed), a fact card drops in.
+// At most two facts in a row, so a chat nobody is using doesn't fill up.
+setInterval(()=>{
+  const id=activeChat(); if(!id) return;
+  const mi=document.getElementById("msgin"); if(mi&&mi.value.trim()) { S.lastAct[id]=Date.now(); return; }
+  if(Date.now()-(S.lastAct[id]||Date.now())<FACT_IDLE_MS) return;
+  const tail=(S.chats[id]||[]).slice(-2);
+  if(tail.length===2&&tail.every(x=>x.kind==="fact")) return;
+  dropFact(id,true);
+},1000);
 function sendMsg(text){
   text=text.trim(); if(!text) return;
   const id=S.screen==="crew"?S.crewId:S.chatId;
@@ -668,7 +763,7 @@ function sendMsg(text){
       push(id,{from:f.id,text:reply(f,count)});
       if(count===1){ const c=CREWS.find(c=>c.members.includes(f.id)); if(c) push(id,{kind:"meet",title:S.lang==="tr"?"Önerilen buluşma noktası":"Suggested meet-up point",text:L(c.meet)+" · "+L(c.spot)});}
     } else return;
-    render.keep=true; render();
+    render.keep=true; render.bottom=true; render();
   },900+Math.random()*700);
 }
 
@@ -702,8 +797,8 @@ app.addEventListener("click",e=>{
         if(S.screen==="main"){S.chatId=v; S.screen="match";} render();
       },2200);
       return; }
-    case "chat": S.chatId=v; S.crewId=null; S.screen="chat"; break;
-    case "crew": S.crewId=v; S.screen="crew"; break;
+    case "chat": S.chatId=v; S.crewId=null; S.screen="chat"; S.lastAct[v]=Date.now(); render.bottom=true; break;
+    case "crew": S.crewId=v; S.screen="crew"; S.lastAct[v]=Date.now(); break;
     case "crewback": S.screen="main"; S.crewId=null; break;
     case "join": S.joined.add(v); const c=byId(CREWS,v);
       push(v,{kind:"sys",text:(S.lang==="tr"?`${m.nick} ekibe katıldı`:`${m.nick} joined the crew`)});
@@ -711,6 +806,17 @@ app.addEventListener("click",e=>{
       push(v,crewReply(c,0)); render(); toast(t("joined")+" 🎉"); return;
     case "checkin": S.checkin[v]=true; toast(t("checkedIn")); return;
     case "quick": sendMsg(t(v)); return;
+    case "fact": { const id=activeChat(); if(id) dropFact(id,false); return; }
+    case "factans": {
+      const [id,i,j]=v.split("|"); const m=S.chats[id][+i]; if(m.ans!=null) return;
+      m.ans=+j; S.lastAct[id]=Date.now(); render.keep=true; render();
+      setTimeout(()=>{
+        const from = S.joined.has(id)? byId(CREWS,id).members[Math.floor(Math.random()*byId(CREWS,id).members.length)] : id;
+        if(!S.joined.has(id)&&S.blocked.has(id)) return;
+        const r=FACT_REACT[S.lang]; push(id,{from,text:r[Math.floor(Math.random()*r.length)]});
+        if(activeChat()===id){render.keep=true; render.bottom=true; render();}
+      },1100);
+      return; }
     case "report": S.sheet="report"; S.rsel=null; render.keep=true; break;
     case "rsel": S.rsel=v; render.keep=true; break;
     case "closesheet": if(e.target!==el && el.classList.contains("sheet-bg")) return; S.sheet=null; render.keep=true; break;
