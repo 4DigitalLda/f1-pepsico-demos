@@ -214,7 +214,7 @@ form:focus-within{outline:2px solid var(--teal)}
 // ============================ CONFIG ======================================
 const CONFIG = {
   // URL of the deployed chat Worker (see kimi-chatbot README). Empty = offline demo answers.
-  API_URL: "",
+  API_URL: "https://meet-kimi.miguel-botelho-barros.workers.dev",
   MATCH_DISTANCE: 0.55,   // face distance to Kimi's reference that counts as "Kimi" (lower = stricter)
   MATCH_FRAMES: 2,        // consecutive frames needed before the chat unlocks
   MODELS: "../twin-factor/models/",
@@ -298,6 +298,7 @@ let lang = "en", history = [], busy = false, saved = null, chatStarted = false;
 try { saved = localStorage.getItem("kimi-lang"); } catch (e) {}
 if (saved === "tr" || saved === "en") lang = saved;
 else if (/^tr\b/i.test(navigator.language || "")) lang = "tr";
+let apiDownUntil = 0; // after a failed call, use offline answers for a minute, then try the API again
 if (!CONFIG.API_URL) app.classList.add("offline");
 
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); app.classList.toggle("cam", id === "sCam"); }
@@ -343,10 +344,8 @@ async function typeOut(b, text) {
   for (const p of text.match(/\S+\s*/g) || [text]) { b.textContent += p; log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, 32)); }
 }
 function offlineAnswer(text) {
-  for (const o of OFFLINE) {
-    if (o.tr.test(text)) return o.a.tr;
-    if (o.en.test(text)) return o.a.en;
-  }
+  const order = lang === "tr" ? ["tr", "en"] : ["en", "tr"];
+  for (const l of order) for (const o of OFFLINE) if (o[l].test(text)) return o.a[l];
   return OFFLINE_DEFAULT[lang];
 }
 
@@ -360,16 +359,16 @@ async function ask(text) {
   const b = bubble("k"); b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
   await new Promise(r => setTimeout(r, 400));
   let reply = "", failed = false;
-  if (!CONFIG.API_URL) {
-    reply = offlineAnswer(text); await new Promise(r => setTimeout(r, 500)); await typeOut(b, reply);
-  } else {
+  if (CONFIG.API_URL && Date.now() > apiDownUntil) {
     try {
       const res = await fetch(CONFIG.API_URL.replace(/\/$/, "") + "/api/chat", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: history, lang })
       });
-      if (!res.ok || !res.body) { reply = (await res.text().catch(() => "")) || T[lang].err; failed = true; b.textContent = reply; }
-      else if (res.headers.get("x-kimi-source") === "pinned") { reply = await res.text(); await typeOut(b, reply); }
+      const src = res.headers.get("x-kimi-source");
+      if (!res.ok || !res.body || !src) throw new Error("chat API not ready (" + res.status + ")");
+      app.classList.remove("offline");
+      if (src === "pinned") { reply = await res.text(); await typeOut(b, reply); }
       else {
         const reader = res.body.getReader(), dec = new TextDecoder(); let replaced = false;
         for (;;) {
@@ -384,8 +383,12 @@ async function ask(text) {
         }
         reply = reply.trim(); if (!reply) { reply = T[lang].err; failed = true; b.textContent = reply; }
       }
-    } catch (e) { reply = T[lang].err; failed = true; b.textContent = reply; }
+    } catch (e) {
+      console.warn("Falling back to offline answers:", e && e.message || e);
+      apiDownUntil = Date.now() + 60000; app.classList.add("offline"); reply = "";
+    }
   }
+  if (!reply) { reply = offlineAnswer(text); await new Promise(r => setTimeout(r, 400)); await typeOut(b, reply); }
   if (failed) { b.parentNode.classList.add("err"); history.pop(); }
   else history.push({ role: "assistant", content: reply });
   busy = false; send.disabled = false; log.scrollTop = log.scrollHeight;
